@@ -2,7 +2,7 @@
 
 Какие заявки профинансировать, если на все денег не хватит? В ЛР5 выбираем портфель с наибольшей чистой приведённой стоимостью (NPV). В ЛР6 ищем варианты для руководителя, который также учитывает риск и срок. [Условие, вариант 4](https://github.com/ventosa/optimization-labs/blob/lab5/README.md)
 
-[Презентация](portfolio-defense.pptx) · [Текст защиты](defense-speech.md) · [Интерактивный выбор портфеля](https://lisitsynapolya23-star.github.io/optimization-labs111/lab5-6/portfolio-live.html)
+[Презентация](portfolio-defense.pptx) · [Интерактивный выбор портфеля](https://lisitsynapolya23-star.github.io/optimization-labs111/lab5-6/portfolio-live.html)
 
 | Участник | Часть защиты | Слайды |
 |---|---|---|
