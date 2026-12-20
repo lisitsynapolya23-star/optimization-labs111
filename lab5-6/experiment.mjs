@@ -1,9 +1,14 @@
-import {knapsack,solve,enumerate,metrics} from '../project/portfolio.mjs';
+import {knapsack,solve,enumerate,metrics} from './portfolio.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 const demo={B:10,T:6,projects:[
   ['A',6,12,6,6],['B',5,9,2,4],['C',5,9,3,4],['D',4,5,1,2],['E',3,15,4,8]
 ].map(([id,cost,value,risk,time])=>({id,cost,value,risk,time}))};
+const demoFront=solve(demo);
+const choices=[5,4,3].map(limit=>demoFront.filter(p=>p.risk<=limit).at(-1).ids.join(''));
+assert.deepEqual(choices,['BC','BD','BD']);
+assert.equal(demoFront.at(-1).time,4);
+assert(!enumerate(demo).some(s=>s.ids.includes('E')));
 function instance(n,seed) {
   let x=seed;
   function draw(k){x=(Math.imul(x,1664525)+1013904223)>>>0;return 1+Math.floor(x/2**32*k);}

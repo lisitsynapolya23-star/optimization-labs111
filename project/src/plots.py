@@ -1,4 +1,4 @@
-"""Run from lab5-6 after node src/project.mjs."""
+"""Run from project after node src/project.mjs."""
 import json
 from pathlib import Path
 import matplotlib
@@ -16,12 +16,18 @@ def save(name):
     plt.close()
 
 fig,ax=plt.subplots(figsize=(8,5))
-for p in data['demo']:
-    x,y=p['risk'],p['value']
-    ax.scatter(x,y,s=100,color=orange if x>=3 else green)
-    label='+'.join(p['ids']) or '∅'
-    ax.annotate(f"{label} ({p['time']} мес.)",(x,y),xytext=(7,8),textcoords='offset points',fontsize=13)
-ax.set(xlabel='Риск, баллы',ylabel='NPV, млн ₽',xlim=(-.3,6.6),ylim=(-1,21),title='Пять портфелей при бюджете 10 млн ₽')
+case=next(r for r in data['series'] if r['id']=='WM0121' and r['B']==40)
+for p in case['front']:
+    x,y=p['risk']/100000,p['value']/100000
+    label='+'.join(code[-2:] for code in p['ids'])
+    ax.scatter(x,y,s=65,color=orange if x>8 else green)
+    if label in ['02','05+07','07','07+09']:
+        ax.annotate(f"{label} ({p['time']} мес.)",(x,y),
+                    xytext=(-85 if label=='02' else -45,10 if label!='05+07' else -20),
+                    textcoords='offset points')
+ax.axvline(8,ls='--',color=blue)
+ax.set(xlabel='Ожидаемые потери, тыс. $',ylabel='Ожидаемая NPV, тыс. $',
+       xlim=(-.4,11),ylim=(-2,54),title='WM0121 при бюджете 20 000 $')
 ax.grid(alpha=.22)
 save('pareto')
 
@@ -69,6 +75,8 @@ for k,sc in data['simulation'].items():
     axes[0].plot(names,[s['plan']['value']/100000 for s in sc.values()],'o-',label=k)
 axes[0].set(title='Ожидаемая NPV выбранных наборов',ylabel='тыс. $')
 axes[0].legend()
-axes[1].bar(['B+C, лимит 5','B+D, лимит 4','B+D, лимит 3'],[s['choice']['value'] for s in data['demoChoices']],color=colors)
-axes[1].set(title='Учебный пример при изменении лимита',ylabel='NPV, млн ₽')
+plans=list(data['simulation']['WM0121'].values())
+axes[1].bar(names,[s['plan']['risk']/100000 for s in plans],color=colors)
+axes[1].axhline(8,ls='--',color=blue)
+axes[1].set(title='WM0121. Ожидаемые потери',ylabel='тыс. $')
 save('scenarios')

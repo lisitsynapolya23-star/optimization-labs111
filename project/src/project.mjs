@@ -130,16 +130,6 @@ for(const [id,rows] of Object.entries(data.cases)){
 assert.deepEqual(knapsack(model([],0,1)).ids,[]);
 assert.deepEqual(solve(model([],0,1))[0].ids,[]);
 assert.deepEqual(wilson(0,100).map(x=>+x.toFixed(3)),[0,.037]);
-// A–E retain their original units. These are policy limits, not IAC estimates.
-const demo=JSON.parse(readFileSync(new URL('../data/demo.json',import.meta.url)));
-results.demo=solve(demo);
-results.demoChoices=[5,4,3].map(limit=>({limit,choice:results.demo.filter(p=>p.risk<=limit).at(-1)}));
-assert.deepEqual(results.demoChoices.map(s=>s.choice.ids.join('')),['BC','BD','BD']);
-const edge={B:10,T:6,projects:demo.projects};
-assert.deepEqual(exhaustive(edge).ids,['B','C']);
-assert.deepEqual(exhaustive({...edge,B:0}).ids,[]);
-assert.equal(solve(edge).at(-1).time,4);
-assert(!enumerate(edge).some(s=>s.ids.includes('E')));
 writeFileSync(new URL('../results/results.json',import.meta.url),JSON.stringify(results)+'\n');
 for(const r of results.series) console.log(r.id,r.B,r.quick.value,r.optimum.value,r.rows[4].hvRatio,r.rows[6].hvRatio);
 for(const [k,v] of Object.entries(results.simulation)) console.log(k,Object.values(v).map(s=>[s.plan.ids,s.mean,s.probability]));
