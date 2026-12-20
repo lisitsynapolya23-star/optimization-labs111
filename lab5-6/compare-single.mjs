@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import {knapsack} from './portfolio.mjs';
+import {knapsack} from '../project/portfolio.mjs';
 import {writeFileSync} from 'node:fs';
 
-import {exhaustive} from './src/exhaustive.mjs';
+import {exhaustive} from '../project/src/exhaustive.mjs';
 function instance(n,seed) {
   let state=seed;
   function draw(k){state=(Math.imul(state,1664525)+1013904223)>>>0;return 1+Math.floor(state/2**32*k);}

@@ -131,7 +131,7 @@ assert.deepEqual(knapsack(model([],0,1)).ids,[]);
 assert.deepEqual(solve(model([],0,1))[0].ids,[]);
 assert.deepEqual(wilson(0,100).map(x=>+x.toFixed(3)),[0,.037]);
 // A–E retain their original units. These are policy limits, not IAC estimates.
-const {demo}=JSON.parse(readFileSync(new URL('../results.json',import.meta.url)));
+const demo=JSON.parse(readFileSync(new URL('../data/demo.json',import.meta.url)));
 results.demo=solve(demo);
 results.demoChoices=[5,4,3].map(limit=>({limit,choice:results.demo.filter(p=>p.risk<=limit).at(-1)}));
 assert.deepEqual(results.demoChoices.map(s=>s.choice.ids.join('')),['BC','BD','BD']);

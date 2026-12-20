@@ -1,4 +1,4 @@
-import {knapsack,solve,enumerate,metrics} from './portfolio.mjs';
+import {knapsack,solve,enumerate,metrics} from '../project/portfolio.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 const demo={B:10,T:6,projects:[
