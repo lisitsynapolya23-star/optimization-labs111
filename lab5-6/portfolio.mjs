@@ -16,6 +16,7 @@ export function front(states) {
   }
   return kept.sort((a,b)=>a.value-b.value || a.risk-b.risk || a.time-b.time);
 }
+// F_i(b) = max(F_prev(b), v_i + F_prev(b-c_i)). Descending b prevents reuse.
 export function knapsack({projects,B,T}) {
   const best=Array(B+1).fill(empty);
   for(const p of projects) if(p.time<=T)
@@ -29,6 +30,7 @@ export function solve({projects,B,T},width=Infinity) {
   let states=[empty];
   for(const p of projects) {
     if(p.time>T) continue;
+    // Same spend and maximum time imply identical feasible continuations.
     const cells=new Map();
     for(const s of states.concat(states.filter(s=>s.cost+p.cost<=B).map(s=>add(s,p)))) {
       const key=s.cost+','+s.time;
@@ -51,6 +53,7 @@ export function solve({projects,B,T},width=Infinity) {
 // Independent oracle enumerates every subset.
 export function enumerate({projects,B,T}) {
   const all=[];
+  // Bit i marks inclusion of project i.
   for(let mask=0;mask<2**projects.length;mask++) {
     let s=empty;
     projects.forEach((p,i)=>{if(mask & (1<<i)) s=add(s,p);});
@@ -72,6 +75,7 @@ export function metrics(found,reference) {
     const edges=[...new Set(points.map(p=>p[d]).filter(x=>x<1.1)),1.1].sort((a,b)=>a-b);
     return edges.slice(0,-1).reduce((v,x,i)=>v+(edges[i+1]-x)*volume(points.filter(p=>p[d]<=x),d+1),0);
   }
+  // Mean reference-to-nearest-found distance after common normalization.
   return {hvRatio:volume(pts,0)/volume(ref,0),igd:ref.reduce((s,r)=>s+
     Math.min(...pts.map(p=>Math.hypot(...p.map((x,i)=>x-r[i])))),0)/ref.length};
 }
