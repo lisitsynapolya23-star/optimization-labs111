@@ -1,52 +1,523 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Выбор портфеля проектов</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Энергоаудит IAC · Выбор портфеля</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#153c3d;font:18px/1.45 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:28px 4vw 60px}h1{font-size:clamp(34px,5vw,62px);line-height:1.04;margin:10px 0}h2{font-size:24px;margin:0 0 14px}p{margin:8px 0 20px}section{margin:24px 0}.controls,.chartrow{display:grid;grid-template-columns:1fr 1fr;gap:32px}.controls{padding:19px 0;border-block:1px solid #b5c6c1}label{display:block;font-weight:650}output{float:right;color:#007167}input{width:100%;accent-color:#007167;cursor:pointer}button{font:inherit;color:inherit;background:white;border:1px solid #a6b9b4;padding:6px 14px;border-radius:6px;cursor:pointer}button:hover{background:#e1eee8}.answer{background:#104d49;color:white;padding:20px 26px;border-radius:12px}.answer h2{font-size:34px;margin:0}.answer p{margin:5px 0}.chartrow{grid-template-columns:1.15fr 1fr}.barrow{display:grid;grid-template-columns:82px 1fr 36px;gap:10px;align-items:center;margin:10px 0;font-variant-numeric:tabular-nums}.track{height:17px;background:#dee5df;border-radius:3px;overflow:hidden}.bar{height:100%;background:#86a7a1}.best{background:#00776b}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:right;border-bottom:1px solid #c8d3ce}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}.selected{background:#e0eee6;font-weight:650}.scroll{overflow:auto}small{color:#4e6461}details{margin-top:14px}summary{cursor:pointer}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d47931}@media(max-width:700px){.controls,.chartrow{grid-template-columns:1fr;gap:13px}main{padding:20px 16px}td,th{padding:5px;font-size:15px}}
- .answer{margin-bottom:12px}.compare{margin:12px 0 24px}.compare h2{margin-bottom:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}.option{background:white;padding:12px 18px;border-left:5px solid #879993}.option.win{border-color:#007167;background:#e3eee7}.option.fail{border-color:#af552d}.option h3{margin:0;font-size:23px}.option p{margin:3px 0}.verdict{font-weight:650}.option.fail .verdict{color:#90421d}.summary{margin:12px 0;font-weight:600}button[aria-pressed=true]{background:#154b46;color:white}@media(max-width:600px){.pair{grid-template-columns:1fr}} </style><main><h1>Какие проекты взять?</h1><p>Пять заявок, общий бюджет и дедлайн 6 месяцев. Выбираем портфель с наибольшей NPV.</p>
-<div class="controls"><label>Бюджет <output id="bv" for="budget"></output><input id="budget" type="range" min="0" max="20" value="10" step="1"></label><label>Допустимый риск <output id="rv" for="risk"></output><input id="risk" type="range" min="0" max="12" value="5" step="1"></label></div>
-<p><small>Примеры из защиты</small> <button data-risk="5">10 млн ₽ · риск 5</button> <button data-risk="3">10 млн ₽ · риск 3</button></p>
-<section class="answer" aria-live="polite"><h2 id="choice"></h2><p id="stats"></p></section>
-<section class="compare"><h2>Что происходит с B+C и B+D?</h2><div class="pair" id="pair"></div><p class="summary" id="swap"></p></section><div class="chartrow"><section><h2>NPV допустимых портфелей</h2><div id="bars"></div><small id="caption"></small></section><section><h2>Почему такой выбор</h2><p id="reason"></p><p id="next"></p><small>При равной NPV выбираем меньший риск, затем более короткий срок. Пустой портфель допустим.</small></section></div>
-<section><h2>Исходные заявки</h2><div class="scroll"><table><thead><tr><th>Проект</th><th>Стоимость, млн ₽</th><th>NPV, млн ₽</th><th>Риск</th><th>Месяцы</th><th>В портфеле</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
-<script>
-const projects=[{"id":"A","cost":6,"value":12,"risk":6,"time":6},{"id":"B","cost":5,"value":9,"risk":2,"time":4},{"id":"C","cost":5,"value":9,"risk":3,"time":4},{"id":"D","cost":4,"value":5,"risk":1,"time":2},{"id":"E","cost":3,"value":15,"risk":4,"time":8}];
-const portfolios=[{ids:[],cost:0,value:0,risk:0,time:0}];
-for(const p of projects){
-  const added=portfolios.map(s=>({ids:[...s.ids,p.id],cost:s.cost+p.cost,value:s.value+p.value,risk:s.risk+p.risk,time:Math.max(s.time,p.time)}));
-  portfolios.push(...added);
+*{box-sizing:border-box}body{margin:0;background:#f8f8f3;color:#163941;font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1220px;margin:auto;padding:26px 4vw}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(28px,3vw,44px);letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.025em;margin-bottom:12px}small,.muted{color:#496269;font-size:15px}button,select{font:inherit;color:inherit;background:white;border:1px solid #b7c9c4;padding:9px 13px;border-radius:7px;cursor:pointer}select{width:100%;margin-top:7px}button:hover{background:#e2eee8}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cf633e}.controls{display:grid;grid-template-columns:1fr 1.3fr 1.4fr 1.4fr;gap:25px;padding:22px 0}label{font-weight:600;font-size:15px}input{width:100%;margin:12px 0 0;accent-color:#007963;cursor:pointer}output{color:#006857;font-size:18px}#summary{background:#103e40;color:white;padding:19px 25px;border-radius:12px;display:grid;grid-template-columns:1.55fr 1fr 1fr .8fr;gap:16px;align-items:center}#summary small{color:#bbdcd4}#summary strong{display:block;font-size:clamp(21px,2.1vw,30px);line-height:1.25}#selection{color:#b4edc4}article{display:grid;grid-template-columns:1.35fr 1fr;gap:35px;margin:26px 0 20px}svg{width:100%;display:block}#why{font-size:18px}article p{margin:12px 0}.prob{color:#ac4727;font-size:27px;font-weight:700}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:8px 11px;border-bottom:1px solid #d5dfda}td:first-child,th:first-child{text-align:left}th{font-size:14px}.active{background:#daede4;font-weight:650}.scroll{overflow:auto}details{margin:18px 0}summary{cursor:pointer;font-weight:600}a{color:#006f5c}.small{font-size:14px;color:#496269}footer{margin-top:20px} @media(max-width:900px){.controls,#summary{grid-template-columns:1fr 1fr;gap:14px}article{grid-template-columns:1fr;gap:10px}}@media(max-width:540px){main{padding:15px}.controls{grid-template-columns:1fr}#summary{padding:16px}td,th{font-size:14px}#summary div:first-child{grid-column:1/-1}}
+</style></head>
+<body><main>
+<header><div><h1>Какие меры энергосбережения выбрать?</h1><p class="muted">Аудиты IAC · 12 рекомендаций на предприятие · Окупаемость до 24 месяцев</p></div><button id="reset">Вернуть пример</button></header>
+<div class="controls">
+<label>Предприятие<select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></label>
+<label>Сценарий<select id="scenario"><option value="0.75">Оптимистичный</option><option value="1" selected>Базовый</option><option value="1.25">Пессимистичный</option></select></label>
+<label><span class="line">Бюджет <output id="budgetText"></output></span><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></label>
+<label><span class="line">Лимит потерь <output id="limitText"></output></span><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></label>
+</div>
+<div id="summary" aria-live="polite"><div><small>Выбранные меры</small><strong id="selection"></strong></div><div><small>Ожидаемая NPV</small><strong id="npv"></strong></div><div><small>Ожидаемые потери</small><strong id="loss"></strong></div><div><small>Окупаемость</small><strong id="time"></strong></div></div>
+<article><div><h2>Выгода и риск при выбранном бюджете</h2><svg id="plot" viewBox="0 0 570 295" role="img" aria-label="Фронт Парето по ожидаемым потерям, NPV и сроку"></svg>
+<p class="small">Точки — портфели на фронте Парето. Зелёная область укладывается в лимит. Наведите на точку, чтобы увидеть состав и срок.</p></div>
+<div><h2>Почему этот портфель</h2><p id="why"></p><p id="alternative"></p><div class="line"><strong>Вероятность превысить лимит</strong><span class="prob" id="prob"></span></div><p class="small">Лимит задан для средних потерь. Вероятность фактического превышения рассчитана по всем исходам независимого внедрения выбранных мер.</p></div></article>
+<h2>Как меняется решение по сценариям</h2>
+<div class="scroll"><table><thead><tr><th>Сценарий</th><th>Меры</th><th>NPV</th><th>Потери</th><th>Срок</th></tr></thead><tbody id="compare"></tbody></table></div>
+<details><summary>Все 12 рекомендаций и расчёт риска</summary><div class="scroll"><table><thead><tr><th>Код</th><th>Затраты</th><th>Резерв</th><th>Экономия в год</th><th>Невнедрение</th><th>NPV</th><th>Месяцы</th></tr></thead><tbody id="items"></tbody></table></div>
+<p>Резерв округляем вверх до 500 $ для каждой заявки. Вероятность невнедрения по данным 2010–2017 годов умножаем на 0,75, 1 или 1,25. Если мера не внедрена, теряем все вложения. В случае успеха учитываем пять лет экономии со ставкой 5%.</p></details>
+<footer class="small">Источник данных — <a href="https://data.openei.org/submissions/281">Smegal &amp; Muller, IAC Database 2023</a>, CC BY 4.0. Модельные оценки. Все суммы в долларах США.</footer>
+</main><script>
+const data={
+  "counts": [
+    [
+      6827,
+      6719
+    ],
+    [
+      2186,
+      3357
+    ],
+    [
+      2736,
+      4910
+    ]
+  ],
+  "cases": {
+    "UK1901": [
+      {
+        "id": "UK190101",
+        "cost": 5715,
+        "saving": 3739.0,
+        "time": 19,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC5!17381",
+        "risk": 3460.95,
+        "npv": 669.66
+      },
+      {
+        "id": "UK190102",
+        "cost": 750,
+        "saving": 4381.0,
+        "time": 3,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17382",
+        "risk": 372.01,
+        "npv": 8809.32
+      },
+      {
+        "id": "UK190103",
+        "cost": 2270,
+        "saving": 5843.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17383",
+        "risk": 1125.95,
+        "npv": 10479.4
+      },
+      {
+        "id": "UK190104",
+        "cost": 20000,
+        "saving": 22646.0,
+        "time": 11,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17384",
+        "risk": 9920.28,
+        "npv": 29413.46
+      },
+      {
+        "id": "UK190105",
+        "cost": 245,
+        "saving": 507.0,
+        "time": 6,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17385",
+        "risk": 121.52,
+        "npv": 861.27
+      },
+      {
+        "id": "UK190106",
+        "cost": 520,
+        "saving": 283.0,
+        "time": 23,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC5!17386",
+        "risk": 314.91,
+        "npv": -36.75
+      },
+      {
+        "id": "UK190107",
+        "cost": 7515,
+        "saving": 9301.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17387",
+        "risk": 3727.55,
+        "npv": 12779.73
+      },
+      {
+        "id": "UK190108",
+        "cost": 188,
+        "saving": 1566.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17388",
+        "risk": 93.25,
+        "npv": 3229.0
+      },
+      {
+        "id": "UK190110",
+        "cost": 550,
+        "saving": 265.0,
+        "time": 25,
+        "year": 2019,
+        "bucket": 2,
+        "row": "RECC5!17390",
+        "risk": 353.17,
+        "npv": -139.41
+      },
+      {
+        "id": "UK190111",
+        "cost": 280,
+        "saving": 754.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17391",
+        "risk": 138.88,
+        "npv": 1365.22
+      },
+      {
+        "id": "UK190112",
+        "cost": 360,
+        "saving": 467.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17392",
+        "risk": 178.57,
+        "npv": 658.99
+      },
+      {
+        "id": "UK190113",
+        "cost": 156,
+        "saving": 4132.0,
+        "time": 1,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17393",
+        "risk": 77.38,
+        "npv": 8860.0
+      }
+    ],
+    "WM0121": [
+      {
+        "id": "WM012102",
+        "cost": 20000,
+        "saving": 31043.2681,
+        "time": 8,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28887",
+        "risk": 9920.28,
+        "npv": 47736.25
+      },
+      {
+        "id": "WM012103",
+        "cost": 23000,
+        "saving": 25238.943,
+        "time": 11,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28888",
+        "risk": 11408.33,
+        "npv": 32071.24
+      },
+      {
+        "id": "WM012105",
+        "cost": 12240,
+        "saving": 12567.541000000001,
+        "time": 12,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28890",
+        "risk": 6071.21,
+        "npv": 15182.31
+      },
+      {
+        "id": "WM012106",
+        "cost": 10926,
+        "saving": 10644.38,
+        "time": 13,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28891",
+        "risk": 6616.68,
+        "npv": 7250.2
+      },
+      {
+        "id": "WM012107",
+        "cost": 3060,
+        "saving": 6876.22,
+        "time": 6,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28892",
+        "risk": 1517.8,
+        "npv": 11943.88
+      },
+      {
+        "id": "WM012108",
+        "cost": 7920,
+        "saving": 6741.0,
+        "time": 15,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28893",
+        "risk": 4796.28,
+        "npv": 3590.84
+      },
+      {
+        "id": "WM012109",
+        "cost": 4115,
+        "saving": 5083.0,
+        "time": 10,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28894",
+        "risk": 2041.1,
+        "npv": 6976.08
+      },
+      {
+        "id": "WM012110",
+        "cost": 2330,
+        "saving": 1624.89335,
+        "time": 18,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28895",
+        "risk": 1411.03,
+        "npv": 444.65
+      },
+      {
+        "id": "WM012111",
+        "cost": 2400,
+        "saving": 1373.60705,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28896",
+        "risk": 1453.42,
+        "npv": -54.45
+      },
+      {
+        "id": "WM012112",
+        "cost": 1848,
+        "saving": 1095.0,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28897",
+        "risk": 1119.13,
+        "npv": 21.81
+      },
+      {
+        "id": "WM012113",
+        "cost": 1843,
+        "saving": 1065.0,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28898",
+        "risk": 1116.1,
+        "npv": -24.42
+      },
+      {
+        "id": "WM012114",
+        "cost": 3450,
+        "saving": 1060.0,
+        "time": 40,
+        "year": 2018,
+        "bucket": 2,
+        "row": "RECC5!28899",
+        "risk": 2215.34,
+        "npv": -1807.64
+      }
+    ],
+    "MI0365": [
+      {
+        "id": "MI036502",
+        "cost": 2300,
+        "saving": 22459.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8300",
+        "risk": 1140.83,
+        "npv": 46705.42
+      },
+      {
+        "id": "MI036503",
+        "cost": 12640,
+        "saving": 10931.0,
+        "time": 14,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC3!8301",
+        "risk": 7654.67,
+        "npv": 6025.62
+      },
+      {
+        "id": "MI036504",
+        "cost": 13390,
+        "saving": 13590.0,
+        "time": 12,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8302",
+        "risk": 6641.63,
+        "npv": 16263.31
+      },
+      {
+        "id": "MI036506",
+        "cost": 6898,
+        "saving": 10965.0,
+        "time": 8,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8304",
+        "risk": 3421.51,
+        "npv": 17027.57
+      },
+      {
+        "id": "MI036507",
+        "cost": 10416,
+        "saving": 10416.0,
+        "time": 12,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8305",
+        "risk": 5166.48,
+        "npv": 12311.66
+      },
+      {
+        "id": "MI036508",
+        "cost": 11078,
+        "saving": 10108.0,
+        "time": 14,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC3!8306",
+        "risk": 6708.73,
+        "npv": 6182.28
+      },
+      {
+        "id": "MI036509",
+        "cost": 6228,
+        "saving": 7981.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8307",
+        "risk": 3089.18,
+        "npv": 11186.5
+      },
+      {
+        "id": "MI036510",
+        "cost": 960,
+        "saving": 7083.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8308",
+        "risk": 476.17,
+        "npv": 14495.07
+      },
+      {
+        "id": "MI036511",
+        "cost": 1980,
+        "saving": 5193.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8309",
+        "risk": 982.11,
+        "npv": 9351.1
+      },
+      {
+        "id": "MI036512",
+        "cost": 384,
+        "saving": 3967.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8310",
+        "risk": 190.47,
+        "npv": 8271.97
+      },
+      {
+        "id": "MI036513",
+        "cost": 13180,
+        "saving": 3252.0,
+        "time": 49,
+        "year": 2019,
+        "bucket": 2,
+        "row": "RECC3!8311",
+        "risk": 8463.26,
+        "npv": -8141.37
+      },
+      {
+        "id": "MI036514",
+        "cost": 216,
+        "saving": 1552.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8312",
+        "risk": 107.14,
+        "npv": 3170.46
+      }
+    ]
+  }
 }
-const onTime=portfolios.filter(s=>s.time<=6);
-const rank=(a,b)=>b.value-a.value || a.risk-b.risk || a.time-b.time || a.cost-b.cost;
-function select(b,r){return onTime.filter(s=>s.cost<=b && s.risk<=r).sort(rank);}
-const nameOf=s=>s.ids.join('+') || '∅';
+;
 const el=id=>document.getElementById(id);
-function render(){
- const b=Number(el('budget').value),r=Number(el('risk').value);
- const allowed=select(b,r),[best,runner]=allowed;
- el('bv').value=b+' млн ₽';el('rv').value=r+' балл.';
- el('choice').textContent=best.ids.length?'Выбор: '+best.ids.join(' + '):'Пока ни один проект не проходит';
- el('stats').textContent='NPV '+best.value+' млн ₽   ·   Затраты '+best.cost+' из '+b+' млн ₽   ·   Риск '+best.risk+' из '+r+'   ·   Срок '+best.time+' мес.';
- el('reason').textContent=!runner?'Только пустой портфель укладывается одновременно в бюджет, срок и предел риска.':
- 'Из 32 возможных наборов все ограничения проходят '+allowed.length+'. '+(runner.value===best.value?'У '+nameOf(runner)+' такая же NPV. Выбор определяется риском и сроком.':'Следующий по NPV портфель '+nameOf(runner)+' даёт '+runner.value+' млн ₽. Выигрыш выбранного набора — '+(best.value-runner.value)+' млн ₽.');
- const better=onTime.filter(s=>s.value>best.value).sort((a,c)=>a.value-c.value || Math.max(0,a.cost-b)-Math.max(0,c.cost-b) || a.risk-c.risk)[0];
- if(better){const limits=[];if(better.cost>b) limits.push('бюджет хотя бы '+better.cost+' млн ₽');if(better.risk>r)limits.push('предел риска хотя бы '+better.risk);
- el('next').textContent='Для большей NPV можно рассмотреть '+nameOf(better)+' ('+better.value+' млн ₽). Для него нужен '+limits.join(' и ')+'.';}else el('next').textContent='Это максимальная NPV среди всех портфелей, которые завершаются к дедлайну.';
- const examples=onTime.filter(s=>['B+C','B+D'].includes(nameOf(s)));
- el('pair').innerHTML=examples.map(s=>{
-   const gaps=[];
-   if(s.cost>b) gaps.push('не хватает '+(s.cost-b)+' млн ₽');
-   if(s.risk>r) gaps.push('риск выше лимита на '+(s.risk-r));
-   const chosen=s===best;
-   const status=chosen?'Выбран':gaps.length?'Вне лимитов: '+gaps.join(', '):'Допустим';
-   return '<article class="option '+(chosen?'win':gaps.length?'fail':'')+'"><h3>'+nameOf(s)+'</h3><p>NPV <b>'+s.value+' млн ₽</b> · риск <b>'+s.risk+'</b></p><p>Затраты '+s.cost+' млн ₽ · срок '+s.time+' мес.</p><p class="verdict">'+status+'</p></article>';
- }).join('');
- el('swap').textContent=b===10&&r===3?'Замена C на D снижает риск с 5 до 3. Портфель даёт на 4 млн ₽ меньше NPV, зато укладывается в новый лимит.':'У обоих портфелей срок 4 месяца. Выбирая C вместо D, получаем ещё 4 млн ₽ NPV за 2 дополнительных балла риска.';
- for(const btn of document.querySelectorAll('button[data-risk]')) btn.setAttribute('aria-pressed',String(b===10&&Number(btn.dataset.risk)===r));
- el('bars').innerHTML=allowed.slice(0,5).map((s,i)=>'<div class="barrow"><span>'+nameOf(s)+'</span><div class="track"><div class="bar '+(i?'':'best')+'" style="width:'+s.value/35*100+'%"></div></div><b>'+s.value+'</b></div>').join('');
- el('caption').textContent='Показано '+Math.min(5,allowed.length)+' из '+allowed.length+'. Общая шкала от 0 до 35 млн ₽.';
- el('rows').innerHTML=projects.map(p=>{const yes=best.ids.includes(p.id);return '<tr class="'+(yes?'selected':'')+'"><td>'+p.id+'</td><td>'+p.cost+'</td><td>'+p.value+'</td><td>'+p.risk+'</td><td>'+p.time+'</td><td>'+(yes?'✓ Да':p.time>6?'После дедлайна':'—')+'</td></tr>';}).join('');
+const money=x=>Math.round(x).toLocaleString('ru-RU')+' $';
+const names=p=>p.items.map(x=>x.id.slice(-2)).join(' + ')||'∅';
+const annuity=Array.from({length:5},(_,i)=>1.05**(-i-1)).reduce((a,b)=>a+b);
+function calculate(id,factor,budget){
+ const projects=data.cases[id].map(p=>{
+   const [yes,no]=data.counts[p.bucket];
+   const q=Math.min(1,factor*(no+1)/(yes+no+2));
+   return {...p,q,reserve:Math.ceil(p.cost/500)*500,loss:Math.round(100*q*p.cost),
+     value:Math.round(100*((1-q)*annuity*p.saving-p.cost))};
+ });
+ const plans=[{items:[],reserve:0,cost:0,value:0,loss:0,time:0}];
+ for(const p of projects){
+   if(p.time>24)continue;
+   for(const a of plans.slice()){
+     if(a.reserve+p.reserve>budget)continue;
+     plans.push({items:[...a.items,p],reserve:a.reserve+p.reserve,cost:a.cost+p.cost,
+       value:a.value+p.value,loss:a.loss+p.loss,time:Math.max(a.time,p.time)});
+   }
+ }
+ plans.sort((a,b)=>b.value-a.value||a.loss-b.loss||a.time-b.time||a.reserve-b.reserve);
+ const front=[];
+ for(const a of plans){
+   if(!front.some(b=>b.loss<=a.loss&&b.time<=a.time))front.push(a);
+ }
+ return {projects,front};
 }
-for(const id of ['budget','risk']) el(id).addEventListener('input',render);
-for(const btn of document.querySelectorAll('button[data-risk]')) btn.addEventListener('click',()=>{el('budget').value=10;el('risk').value=btn.dataset.risk;render();});
+function tail(items,limit){
+ function walk(i,total){
+   if(total>limit)return 1;
+   if(i===items.length)return 0;
+   const p=items[i];
+   return p.q*walk(i+1,total+p.cost)+(1-p.q)*walk(i+1,total);
+ }
+ return walk(0,0);
+}
+function plot(front,best,limit){
+ const xmax=Math.max(1000,Math.ceil(Math.max(...front.map(p=>p.loss/100))/1000)*1000);
+ const ymax=Math.max(1000,Math.ceil(front[0].value/100000)*1000);
+ const x=v=>66+465*v/xmax,y=v=>235-182*v/ymax;
+ const end=x(Math.min(limit,xmax));
+ let html='<rect x="66" y="40" height="195" width="'+(end-66)+'" fill="#dcefe5"/>';
+ for(let i=0;i<=4;i++){
+   const h=y(i*ymax/4),w=x(i*xmax/4);
+   html+='<path d="M66 '+h+'H531" stroke="#baced0"/><text x="58" y="'+(h+5)+'" text-anchor="end">'+i*ymax/4000+'</text><text x="'+w+'" y="256" text-anchor="middle">'+i*xmax/4000+'</text>';
+ }
+ html+='<text x="65" y="22">NPV, тыс. $</text><text x="530" y="285" text-anchor="end">Ожидаемые потери, тыс. $</text>';
+ if(limit<=xmax)html+='<path d="M'+end+' 37V235" stroke="#007768" stroke-width="2" stroke-dasharray="5 4"/>';
+ for(const p of [...front.filter(s=>s!==best),best]){
+   html+='<circle cx="'+x(p.loss/100)+'" cy="'+y(p.value/100)+'" r="'+(p===best?9:5)+'" fill="'+(p===best?'#006854':p.loss>limit*100?'#bc5730':'#72aaa0')+'" stroke="white" stroke-width="1.5"><title>'+names(p)+' · NPV '+money(p.value/100)+' · потери '+money(p.loss/100)+' · '+p.time+' мес.</title></circle>';
+ }
+ el('plot').innerHTML='<g font-size="14" fill="#254850">'+html+'</g>';
+}
+function render(){
+ const b=+el('budget').value,r=+el('limit').value,id=el('plant').value;
+ const scenarios=Array.from(el('scenario').options,option=>{
+   const result=calculate(id,+option.value,b);
+   return {...result,label:option.text,active:option.selected,best:result.front.find(p=>p.loss<=100*r)};
+ });
+ const {front,best,projects}=scenarios.find(s=>s.active);
+ el('budgetText').value=money(b);
+ el('limitText').value=money(r);
+ el('selection').textContent=best.items.length?names(best):'Пустой портфель';
+ el('npv').textContent=money(best.value/100);
+ el('loss').textContent=money(best.loss/100);
+ el('time').textContent=best.time+' мес.';
+ el('why').textContent=best.items.length?'Максимальная ожидаемая NPV при заданных лимитах. Затраты '+money(best.cost)+', резерв '+money(best.reserve)+'. Свободно '+money(b-best.reserve)+'.':'При этих условиях нет допустимого набора с положительной ожидаемой NPV.';
+ const top=front[0];
+ el('alternative').textContent=best===top?'Лимит потерь позволяет получить максимум NPV при текущем бюджете.':'Без лимита выиграл бы '+names(top)+' с потерями '+money(top.loss/100)+'. Ограничение снижает ожидаемую NPV на '+money((top.value-best.value)/100)+'.';
+ el('prob').textContent=(100*tail(best.items,r)).toFixed(1).replace('.',',')+'%';
+ plot(front,best,r);
+ el('compare').innerHTML=scenarios.map(({best:p,label,active})=>'<tr class="'+(active?'active':'')+'"><td>'+label+'</td><td>'+names(p)+'</td><td>'+money(p.value/100)+'</td><td>'+money(p.loss/100)+'</td><td>'+p.time+' мес.</td></tr>').join('');
+ el('items').innerHTML=projects.map(p=>'<tr class="'+(best.items.includes(p)?'active':'')+'"><td>'+p.id+'</td><td>'+money(p.cost)+'</td><td>'+money(p.reserve)+'</td><td>'+money(p.saving)+'</td><td>'+(100*p.q).toFixed(1)+'%</td><td>'+money(p.value/100)+'</td><td>'+p.time+'</td></tr>').join('');
+}
+for(const id of ['budget','limit','plant','scenario'])el(id).addEventListener('input',render);
+el('reset').onclick=()=>{el('plant').value='WM0121';el('scenario').value='1';el('budget').value=20000;el('limit').value=8000;render();};
 render();
-</script></html>
+</script></body></html>
