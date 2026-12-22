@@ -35,14 +35,20 @@ runs=data['series']
 def matrix(key):
     return np.array([[m.get(key,np.nan) for m in r['rows']] for r in runs])
 times=matrix('ms')
-labels=['Перебор','Рюкзак','DP','W=2','W=8']
+labels=['Перебор','Динамика','Точная ДП','Луч 2','Луч 8']
 idx=[0,1,2,4,6]
-fig,axes=plt.subplots(1,2,figsize=(12,4))
-axes[0].boxplot(times[:,idx],showfliers=True,medianprops={'color':orange,'linewidth':2})
-axes[0].set(xticks=range(1,6),xticklabels=labels,yscale='log',ylabel='мс, логарифмическая шкала',title='Разброс по 18 задачам')
-axes[1].bar(labels,times[:,idx].mean(0),color=[blue,blue,green,green,green])
-axes[1].set(title='Среднее время решения',ylabel='мс')
+fig,axes=plt.subplots(1,2,figsize=(11,3.8))
+for ax,cols,title in zip(axes,([0,1],[2,4,6]),('Максимум NPV','Фронт Парето')):
+    ax.boxplot(times[:,cols],showfliers=True,medianprops={'color':orange,'linewidth':3})
+    ax.set(xticks=range(1,len(cols)+1),xticklabels=labels[:2] if len(cols)==2 else labels[2:],
+           ylabel='Время, мс',title=title,ylim=(0,None))
+    ax.grid(axis='y',alpha=.25)
 save('runtime')
+fig,axes=plt.subplots(1,2,figsize=(10,4))
+for ax,cols,names in zip(axes,([0,1],[2,4,6]),(labels[:2],labels[2:])):
+    ax.bar(names,times[:,cols].mean(0),color=green)
+    ax.set(ylabel='Среднее время, мс')
+save('means')
 fig,axes=plt.subplots(1,3,figsize=(13,4))
 for ax,key,title in zip(axes,['hvRatio','igd','ms'],['HV / HV*','IGD','Время, мс']):
     v=matrix(key)[:,3:].mean(0)
@@ -57,26 +63,22 @@ for ax,key,title in zip(axes,['hvRatio','igd'],['Потеря гиперобъё
     ax.bar(['1','2','4','8','16','32'],100*(1-values) if key=='hvRatio' else values,color=green)
     ax.set(title=title,xlabel='Ширина луча W')
 save('quality')
+sc=data['simulation']['WM0121']
+sample=sc['base']
+values,freq=np.unique(sample['values'],return_counts=True)
+fig,axes=plt.subplots(1,2,figsize=(11,4))
+axes[0].bar([f'{v:,.0f}'.replace(',',' ') for v in values],freq/len(sample['values']),color=[orange,green,green,green])
+axes[0].set(title='05 + 07 в базовом сценарии',xlabel='Итоговая NPV, $',ylabel='Доля испытаний',ylim=(0,1))
 names=['Оптимистичный','Базовый','Пессимистичный']
-colors=[green,blue,orange]
-fig,axes=plt.subplots(1,2,figsize=(12,4.6))
-for i,(k,sc) in enumerate(data['simulation'].items()):
-    axes[0].hist(np.array(sc['base']['values'])/1000,bins=23,alpha=.55,color=colors[i],label=k)
-    rates=[s['probability']*100 for s in sc.values()]
-    bounds=np.array([s['probabilityCI'] for s in sc.values()]).T*100
-    axes[1].bar(np.arange(3)+.25*(i-1),rates,.24,color=colors[i],label=k,
-                yerr=[rates-bounds[0],bounds[1]-rates],capsize=3)
-axes[0].set(title='Базовый сценарий',xlabel='NPV, тыс. $',ylabel='Число реализаций')
-axes[0].legend()
-axes[1].set(title='Потери свыше 8 тыс. $, 95% ДИ',ylabel='Вероятность, %',xticks=range(3),xticklabels=names)
+axes[1].bar(names,[x['probability'] for x in sc.values()],color=blue)
+axes[1].set(title='Потери свыше 8 000 $',ylabel='Доля испытаний',ylim=(0,1))
 save('monte-carlo')
-fig,axes=plt.subplots(1,2,figsize=(12,4.5))
-for k,sc in data['simulation'].items():
-    axes[0].plot(names,[s['plan']['value']/100000 for s in sc.values()],'o-',label=k)
-axes[0].set(title='Ожидаемая NPV выбранных наборов',ylabel='тыс. $')
-axes[0].legend()
-plans=list(data['simulation']['WM0121'].values())
-axes[1].bar(names,[s['plan']['risk']/100000 for s in plans],color=colors)
-axes[1].axhline(8,ls='--',color=blue)
-axes[1].set(title='WM0121. Ожидаемые потери',ylabel='тыс. $')
+fig,axes=plt.subplots(1,2,figsize=(11,4))
+for ax,key,title in zip(axes,['value','risk'],['Ожидаемая NPV, тыс. $','Средние потери, тыс. $']):
+    plans=[x['plan'] for x in sc.values()]
+    labels=[name+'\n'+' + '.join(i[-2:] for i in p['ids']) for name,p in zip(names,plans)]
+    ax.bar(labels,[p[key]/100000 for p in plans],color=green)
+    ax.set(title=title)
+axes[1].axhline(8,ls='--',color=orange,label='Лимит 8 000 $')
+axes[1].legend()
 save('scenarios')

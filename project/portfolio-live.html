@@ -1,26 +1,38 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Энергоаудит IAC · Выбор портфеля</title>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Какие меры энергосбережения выбрать?</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f8f8f3;color:#163941;font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1220px;margin:auto;padding:26px 4vw}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(28px,3vw,44px);letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.025em;margin-bottom:12px}small,.muted{color:#496269;font-size:15px}button,select{font:inherit;color:inherit;background:white;border:1px solid #b7c9c4;padding:9px 13px;border-radius:7px;cursor:pointer}select{width:100%;margin-top:7px}button:hover{background:#e2eee8}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cf633e}.controls{display:grid;grid-template-columns:1fr 1.3fr 1.4fr 1.4fr;gap:25px;padding:22px 0}label{font-weight:600;font-size:15px}input{width:100%;margin:12px 0 0;accent-color:#007963;cursor:pointer}output{color:#006857;font-size:18px}#summary{background:#103e40;color:white;padding:19px 25px;border-radius:12px;display:grid;grid-template-columns:1.55fr 1fr 1fr .8fr;gap:16px;align-items:center}#summary small{color:#bbdcd4}#summary strong{display:block;font-size:clamp(21px,2.1vw,30px);line-height:1.25}#selection{color:#b4edc4}article{display:grid;grid-template-columns:1.35fr 1fr;gap:35px;margin:26px 0 20px}svg{width:100%;display:block}#why{font-size:18px}article p{margin:12px 0}.prob{color:#ac4727;font-size:27px;font-weight:700}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;padding:8px 11px;border-bottom:1px solid #d5dfda}td:first-child,th:first-child{text-align:left}th{font-size:14px}.active{background:#daede4;font-weight:650}.scroll{overflow:auto}details{margin:18px 0}summary{cursor:pointer;font-weight:600}a{color:#006f5c}.small{font-size:14px;color:#496269}footer{margin-top:20px} @media(max-width:900px){.controls,#summary{grid-template-columns:1fr 1fr;gap:14px}article{grid-template-columns:1fr;gap:10px}}@media(max-width:540px){main{padding:15px}.controls{grid-template-columns:1fr}#summary{padding:16px}td,th{font-size:14px}#summary div:first-child{grid-column:1/-1}}
-</style></head>
-<body><main>
-<header><div><h1>Какие меры энергосбережения выбрать?</h1><p class="muted">Аудиты IAC · 12 рекомендаций на предприятие · Окупаемость до 24 месяцев</p></div><button id="reset">Вернуть пример</button></header>
-<div class="controls">
-<label>Предприятие<select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></label>
-<label>Сценарий<select id="scenario"><option value="0.75">Оптимистичный</option><option value="1" selected>Базовый</option><option value="1.25">Пессимистичный</option></select></label>
-<label><span class="line">Бюджет <output id="budgetText"></output></span><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></label>
-<label><span class="line">Лимит потерь <output id="limitText"></output></span><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></label>
-</div>
-<div id="summary" aria-live="polite"><div><small>Выбранные меры</small><strong id="selection"></strong></div><div><small>Ожидаемая NPV</small><strong id="npv"></strong></div><div><small>Ожидаемые потери</small><strong id="loss"></strong></div><div><small>Окупаемость</small><strong id="time"></strong></div></div>
-<article><div><h2>Выгода и риск при выбранном бюджете</h2><svg id="plot" viewBox="0 0 570 295" role="img" aria-label="Фронт Парето по ожидаемым потерям, NPV и сроку"></svg>
-<p class="small">Точки — портфели на фронте Парето. Зелёная область укладывается в лимит. Наведите на точку, чтобы увидеть состав и срок.</p></div>
-<div><h2>Почему этот портфель</h2><p id="why"></p><p id="alternative"></p><div class="line"><strong>Вероятность превысить лимит</strong><span class="prob" id="prob"></span></div><p class="small">Лимит задан для средних потерь. Вероятность фактического превышения рассчитана по всем исходам независимого внедрения выбранных мер.</p></div></article>
-<h2>Как меняется решение по сценариям</h2>
-<div class="scroll"><table><thead><tr><th>Сценарий</th><th>Меры</th><th>NPV</th><th>Потери</th><th>Срок</th></tr></thead><tbody id="compare"></tbody></table></div>
-<details><summary>Все 12 рекомендаций и расчёт риска</summary><div class="scroll"><table><thead><tr><th>Код</th><th>Затраты</th><th>Резерв</th><th>Экономия в год</th><th>Невнедрение</th><th>NPV</th><th>Месяцы</th></tr></thead><tbody id="items"></tbody></table></div>
-<p>Резерв округляем вверх до 500 $ для каждой заявки. Вероятность невнедрения по данным 2010–2017 годов умножаем на 0,75, 1 или 1,25. Если мера не внедрена, теряем все вложения. В случае успеха учитываем пять лет экономии со ставкой 5%.</p></details>
-<footer class="small">Источник данных — <a href="https://data.openei.org/submissions/281">Smegal &amp; Muller, IAC Database 2023</a>, CC BY 4.0. Модельные оценки. Все суммы в долларах США.</footer>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#173732;font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;padding:4vh 24px;margin:auto}header,section,dl,label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p,dl{margin:0}h1{font-size:clamp(23px,3vw,34px);line-height:1.15}h2{font-size:clamp(32px,4vw,48px);line-height:1.1;margin:8px 0 25px;color:#006655}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #879b95;padding:9px;border-radius:6px;cursor:pointer}button{font-size:15px}
+section{align-items:stretch;margin:26px 0 16px;gap:22px}
+form,article{padding:26px;background:white;border-radius:14px}form{width:34%;display:grid;gap:14px}article{flex:1;min-width:0}
+form label{font-weight:600;font-size:16px}output{color:#006655}select,input{width:100%;margin:5px 0 0}input{accent-color:#006655;cursor:pointer}
+dt,small,footer{font-size:15px;color:#46605b}dd{margin:0;font-size:clamp(19px,2.1vw,27px);font-weight:650}dl{flex-wrap:wrap;border-bottom:1px solid #dfe6e2;padding-bottom:20px;margin-bottom:18px}
+p{margin-top:12px}summary,a{cursor:pointer;color:#006655;font-weight:600}details{border-bottom:1px solid #c9d6d1;padding:15px 4px}aside{background:#e8f4ee;padding:14px;margin-top:18px;border-radius:6px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:right;border-bottom:1px solid #dae1de}td:first-child,th:first-child{text-align:left}tr[aria-current]{background:#d6eee4;font-weight:600}.scroll{overflow:auto;margin-top:12px}footer{margin-top:22px}
+@media(max-width:800px){section{flex-direction:column;gap:12px;margin:15px 0}form,article{width:100%;padding:16px}form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}form div:last-child{grid-column:span 2}main{padding:18px 12px}select,form label{font-size:14px}label{flex-wrap:wrap;gap:0}dl{gap:10px}button{padding:6px}}
+</style>
+<main><header><h1>Какие меры энергосбережения выбрать?</h1><button form="controls" type="reset">Сбросить</button></header>
+<section><form id="controls">
+<div><label for="plant">Аудит предприятия</label><select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></div>
+<div><label for="scenario">Сценарий</label><select id="scenario"><option value="0.75">Оптимистичный</option><option value="1" selected>Базовый</option><option value="1.25">Пессимистичный</option></select></div>
+<div><label for="budget">Бюджет <output id="b"></output></label><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></div>
+<div><label for="limit">Лимит средних потерь <output id="r"></output></label><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></div>
+<div><label for="months">Окупаемость каждой меры <output id="t"></output></label><input id="months" type="range" min="1" max="24" value="24"></div>
+</form>
+<article aria-live="polite"><small>Лучший выбор по ожидаемой NPV</small><h2 id="choice"></h2>
+<dl><div><dt>Ожидаемая NPV</dt><dd id="v"></dd></div><div><dt>Средние потери</dt><dd id="loss"></dd></div><div><dt>Окупаемость до</dt><dd id="time"></dd></div></dl>
+<p id="spend"></p><p id="why"></p><aside id="chance"></aside></article></section>
+<details><summary>Что меняется при другом сценарии?</summary>
+<p>Сравним один и тот же вариант во всех сценариях. При росте вероятности невнедрения средние потери растут, а ожидаемая NPV снижается. Справа показан лучший допустимый набор для каждого случая.</p><div class="scroll" id="compare"></div></details>
+<details><summary>Какие ещё наборы стоит рассмотреть?</summary><p>Здесь собраны варианты Парето. Чтобы улучшить один из трёх показателей, придётся ухудшить другой. Лимит потерь применяем после сравнения.</p><p>Чем выше точка, тем больше выгода. Чем правее, тем больше потери. Пунктир показывает лимит, если он попадает на шкалу. Срок указан в таблице.</p><svg id="plot" viewBox="0 0 690 310" role="img" aria-label="Фронт Парето. Значения приведены в таблице ниже" style="display:block;width:100%;max-width:760px;margin:auto"></svg><div class="scroll" id="options"></div></details>
+<details><summary>Как мы считаем выгоду, риск и срок?</summary>
+<p>NPV показывает сегодняшнюю стоимость экономии за пять лет при ставке 5% за вычетом затрат. При невнедрении по нашей модели затраты пропадают полностью. Средние потери равны сумме затрат на каждую меру с весом, равным вероятности её невнедрения.</p>
+<p>Вероятности взяты из долей невнедрения в группах с похожей окупаемостью. В оптимистичном сценарии умножаем их на 0,75, в пессимистичном на 1,25. Для вероятности превышения лимита перебираем исходы выбранных мер, считая их независимыми.</p>
+<p>Для каждой меры резервируем сумму, округлённую вверх до 500 $. Срок показывает, за сколько месяцев при успехе окупится самая медленная мера. Для расчёта берём оценки энергоаудита.</p><div class="scroll" id="items"></div></details>
+<footer>Данные IAC · 3 аудита по 12 рекомендаций · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/lab2/project">Описание модели и исходные данные</a></footer>
 </main><script>
 const data={
   "counts": [
@@ -447,7 +459,7 @@ const el=id=>document.getElementById(id);
 const money=x=>Math.round(x).toLocaleString('ru-RU')+' $';
 const names=p=>p.items.map(x=>x.id.slice(-2)).join(' + ')||'∅';
 const annuity=Array.from({length:5},(_,i)=>1.05**(-i-1)).reduce((a,b)=>a+b);
-function calculate(id,factor,budget){
+function calculate(id,factor,budget,months=24){
  const projects=data.cases[id].map(p=>{
    const [yes,no]=data.counts[p.bucket];
    const q=Math.min(1,factor*(no+1)/(yes+no+2));
@@ -456,7 +468,7 @@ function calculate(id,factor,budget){
  });
  const plans=[{items:[],reserve:0,cost:0,value:0,loss:0,time:0}];
  for(const p of projects){
-   if(p.time>24)continue;
+   if(p.time>months)continue;
    for(const a of plans.slice()){
      if(a.reserve+p.reserve>budget)continue;
      plans.push({items:[...a.items,p],reserve:a.reserve+p.reserve,cost:a.cost+p.cost,
@@ -479,45 +491,61 @@ function tail(items,limit){
  }
  return walk(0,0);
 }
-function plot(front,best,limit){
- const xmax=Math.max(1000,Math.ceil(Math.max(...front.map(p=>p.loss/100))/1000)*1000);
- const ymax=Math.max(1000,Math.ceil(front[0].value/100000)*1000);
- const x=v=>66+465*v/xmax,y=v=>235-182*v/ymax;
- const end=x(Math.min(limit,xmax));
- let html='<rect x="66" y="40" height="195" width="'+(end-66)+'" fill="#dcefe5"/>';
+
+function table(id,head,rows){
+ const line=(cells,tag)=>cells.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('');
+ el(id).innerHTML='<table><thead><tr>'+line(head,'th')+'</tr></thead><tbody>'+
+ rows.map(([active,...cells])=>'<tr'+(active?' aria-current="true"':'')+'>'+line(cells,'td')+'</tr>').join('')+'</tbody></table>';
+}
+function drawFront(cases,best,limit){
+ const all=cases.flatMap(s=>s.front);
+ const maxX=Math.max(1000,...all.map(p=>Math.ceil(p.loss/100000)*1000));
+ const maxY=Math.max(1000,...all.map(p=>Math.ceil(p.value/100000)*1000));
+ const x=v=>80+560*v/maxX,y=v=>235-190*v/maxY;
+ let svg='<text x="15" y="21">Ожидаемая NPV, $</text><text x="640" y="291" text-anchor="end">Средние потери, $</text>';
  for(let i=0;i<=4;i++){
-   const h=y(i*ymax/4),w=x(i*xmax/4);
-   html+='<path d="M66 '+h+'H531" stroke="#baced0"/><text x="58" y="'+(h+5)+'" text-anchor="end">'+i*ymax/4000+'</text><text x="'+w+'" y="256" text-anchor="middle">'+i*xmax/4000+'</text>';
+   const a=maxX*i/4,b=maxY*i/4;
+   svg+='<path stroke="#c6d6d1" d="M80 '+y(b)+'H640 M'+x(a)+' 45V235"/>';
+   svg+='<text x="70" y="'+(y(b)+5)+'" text-anchor="end">'+Math.round(b)+'</text>';
+   svg+='<text x="'+x(a)+'" y="259" text-anchor="middle">'+Math.round(a)+'</text>';
  }
- html+='<text x="65" y="22">NPV, тыс. $</text><text x="530" y="285" text-anchor="end">Ожидаемые потери, тыс. $</text>';
- if(limit<=xmax)html+='<path d="M'+end+' 37V235" stroke="#007768" stroke-width="2" stroke-dasharray="5 4"/>';
+ if(limit<=maxX)svg+='<path stroke="#ac4122" stroke-width="2" stroke-dasharray="6 4" d="M'+x(limit)+' 38V235"/>';
+ const front=cases.find(s=>s.active).front;
  for(const p of [...front.filter(s=>s!==best),best]){
-   html+='<circle cx="'+x(p.loss/100)+'" cy="'+y(p.value/100)+'" r="'+(p===best?9:5)+'" fill="'+(p===best?'#006854':p.loss>limit*100?'#bc5730':'#72aaa0')+'" stroke="white" stroke-width="1.5"><title>'+names(p)+' · NPV '+money(p.value/100)+' · потери '+money(p.loss/100)+' · '+p.time+' мес.</title></circle>';
+   const cx=x(p.loss/100),cy=y(p.value/100);
+   svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(p===best?8:5)+'" fill="'+(p===best?'#006655':'#637892')+'" stroke="white"><title>'+names(p)+' · '+p.time+' мес.</title></circle>';
+   if(p===best)svg+='<text fill="#006655" font-weight="bold" text-anchor="'+(cx>360?'end':'start')+'" x="'+cx+'" y="'+(cy-13)+'">'+names(p)+'</text>';
  }
- el('plot').innerHTML='<g font-size="14" fill="#254850">'+html+'</g>';
+ el('plot').innerHTML=svg;
 }
+
 function render(){
- const b=+el('budget').value,r=+el('limit').value,id=el('plant').value;
- const scenarios=Array.from(el('scenario').options,option=>{
-   const result=calculate(id,+option.value,b);
-   return {...result,label:option.text,active:option.selected,best:result.front.find(p=>p.loss<=100*r)};
+ const b=+el('budget').value,r=+el('limit').value,t=+el('months').value,id=el('plant').value;
+ const show=(key,v)=>el(key).textContent=v;
+ const pct=x=>(x*100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+ const npv=p=>money(p.value/100),risk=p=>money(p.loss/100);
+ show('b',money(b));show('r',money(r));show('t',t+' мес.');
+ const cases=Array.from(el('scenario').options,o=>{
+   const {projects,front}=calculate(id,+o.value,b,t);
+   return {projects,front,best:front.find(p=>p.loss<=100*r),active:o.selected,label:o.text};
  });
- const {front,best,projects}=scenarios.find(s=>s.active);
- el('budgetText').value=money(b);
- el('limitText').value=money(r);
- el('selection').textContent=best.items.length?names(best):'Пустой портфель';
- el('npv').textContent=money(best.value/100);
- el('loss').textContent=money(best.loss/100);
- el('time').textContent=best.time+' мес.';
- el('why').textContent=best.items.length?'Максимальная ожидаемая NPV при заданных лимитах. Затраты '+money(best.cost)+', резерв '+money(best.reserve)+'. Свободно '+money(b-best.reserve)+'.':'При этих условиях нет допустимого набора с положительной ожидаемой NPV.';
- const top=front[0];
- el('alternative').textContent=best===top?'Лимит потерь позволяет получить максимум NPV при текущем бюджете.':'Без лимита выиграл бы '+names(top)+' с потерями '+money(top.loss/100)+'. Ограничение снижает ожидаемую NPV на '+money((top.value-best.value)/100)+'.';
- el('prob').textContent=(100*tail(best.items,r)).toFixed(1).replace('.',',')+'%';
- plot(front,best,r);
- el('compare').innerHTML=scenarios.map(({best:p,label,active})=>'<tr class="'+(active?'active':'')+'"><td>'+label+'</td><td>'+names(p)+'</td><td>'+money(p.value/100)+'</td><td>'+money(p.loss/100)+'</td><td>'+p.time+' мес.</td></tr>').join('');
- el('items').innerHTML=projects.map(p=>'<tr class="'+(best.items.includes(p)?'active':'')+'"><td>'+p.id+'</td><td>'+money(p.cost)+'</td><td>'+money(p.reserve)+'</td><td>'+money(p.saving)+'</td><td>'+(100*p.q).toFixed(1)+'%</td><td>'+money(p.value/100)+'</td><td>'+p.time+'</td></tr>').join('');
+ const {projects,front,best}=cases.find(s=>s.active),top=front[0];
+ show('choice',best.items.length?'Выбрать '+names(best):'Пока ничего не выбирать');
+ show('v',npv(best));show('loss',risk(best));show('time',best.time?best.time+' мес.':'—');
+ show('spend','Затраты '+money(best.cost)+'. С учётом округления резервируем '+money(best.reserve)+' из '+money(b)+'.');
+ show('why',top!==best?'У набора '+names(top)+' выше ожидаемая NPV, но средние потери составят '+risk(top)+'. Это выше лимита на '+money((top.loss-100*r)/100)+'.':best.items.length?'Этот набор даёт максимальную ожидаемую NPV даже без лимита потерь.':'При таком бюджете и сроке нет набора с положительной ожидаемой NPV.');
+ show('chance','Вероятность потерять больше '+money(r)+' за один раз — '+pct(tail(best.items,r))+'. Лимит ограничивает средние потери.');
+ drawFront(cases,best,r);
+ const ref=cases[1].front[0];
+ table('compare',['Сценарий','Потери '+names(ref),'NPV '+names(ref),'Лучший набор','Его NPV'],cases.map(c=>{
+   const fixed=c.projects.filter(p=>ref.items.some(x=>x.id===p.id));
+   const sum=k=>money(fixed.reduce((a,p)=>a+p[k],0)/100);
+   return [c.active,c.label,sum('loss'),sum('value'),names(c.best),npv(c.best)];
+ }));
+ table('options',['Набор','Резерв','NPV','Потери','Месяцы','Лимит потерь'],front.map(p=>[p===best,names(p),money(p.reserve),npv(p),risk(p),p.time,p.loss>100*r?'Выше лимита':p===best?'Выбран':'В пределах']));
+ table('items',['Мера','Затраты','Экономия в год','Месяцы','Невнедрение','NPV'],projects.map(p=>[best.items.includes(p),p.id.slice(-2),money(p.cost),money(p.saving),p.time,pct(p.q),npv(p)]));
 }
-for(const id of ['budget','limit','plant','scenario'])el(id).addEventListener('input',render);
-el('reset').onclick=()=>{el('plant').value='WM0121';el('scenario').value='1';el('budget').value=20000;el('limit').value=8000;render();};
+el('controls').oninput=render;
+el('controls').onreset=()=>setTimeout(render,0);
 render();
-</script></body></html>
+</script></html>
