@@ -50,7 +50,7 @@ function safe(a,b,k) {
   }
   return true;
 }
-export function optimize(projects,{budget,months,k=1},prune=true) {
+export function optimize(projects,{budget,months,k=1,width=Infinity},prune=true) {
   let states=[empty],visits=0;
   for(const p of projects) {
     if(p.time>months) continue;
@@ -62,6 +62,8 @@ export function optimize(projects,{budget,months,k=1},prune=true) {
     // Сортировка гарантирует, что возможный доминирующий набор идёт раньше.
     next.sort((a,b)=>a.cost-b.cost || b.value-a.value || a.time-b.time || a.top.reduce((v,t)=>v+t,0)-b.top.reduce((v,t)=>v+t,0));
     for(const s of next) if(!states.some(a=>safe(a,s,k))) states.push(s);
+    // В проекте расходы точны до цента. Луч глобальный, пустой старт хранится отдельно.
+    if(states.length>width+1) states=[empty,...states.filter(s=>s.ids.length).sort(order).slice(0,width)];
   }
   return {front:frontier(states),visits,retained:states.length};
 }

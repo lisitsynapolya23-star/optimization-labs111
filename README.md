@@ -4,7 +4,7 @@
 
 Какие рекомендации энергоаудита профинансировать при ограниченном бюджете? На данных трёх предприятий сравниваем методы выбора портфеля и проверяем, выдержит ли набор потерю экономии одной или двух мер.
 
-[Презентация](project/portfolio-defense.pptx) · [Интерактивная модель](https://lisitsynapolya23-star.github.io/optimization-labs111/project/portfolio-live.html) · [Результаты](project/results/results.json)
+[Презентация](project/portfolio-defense-v2.pptx) · [Интерактивная модель](https://lisitsynapolya23-star.github.io/optimization-labs111/project/portfolio-live.html) · [Результаты](project/results/results.json)
 
 ## Лабораторные работы
 
