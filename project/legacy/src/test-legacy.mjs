@@ -1,13 +1,13 @@
-// Проверяем тот же код, который работает без сервера в portfolio-live.html.
+// Проверяем тот же код, который работает без сервера в old.html.txt.
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import {solve} from '../portfolio.mjs';
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const script = read('portfolio-live.html').split('<script>')[1].split('function table(')[0];
+const script = read('old.html.txt').split('<script>')[1].split('function table(')[0];
 const {data, calculate, tail} = runInNewContext(script+'\n;({data,calculate,tail})');
-assert.equal(JSON.stringify(data),JSON.stringify(JSON.parse(read('data/iac.json'))));
+assert.equal(JSON.stringify(data),JSON.stringify(JSON.parse(read('../data/iac.json'))));
 const saved = JSON.parse(read('results/results.json'));
 const key = (v,r,t) => [v,r,t].join('/');
 for (const id of Object.keys(data.cases)) {

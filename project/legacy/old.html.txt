@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Какие меры энергосбережения выбрать?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#173732;font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;padding:4vh 24px;margin:auto}header,section,dl,label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p,dl{margin:0}h1{font-size:clamp(23px,3vw,34px);line-height:1.15}h2{font-size:clamp(32px,4vw,48px);line-height:1.1;margin:8px 0 25px;color:#006655}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #879b95;padding:9px;border-radius:6px;cursor:pointer}button{font-size:15px}
+section{align-items:stretch;margin:26px 0 16px;gap:22px}
+form,article{padding:26px;background:white;border-radius:14px}form{width:34%;display:grid;gap:14px}article{flex:1;min-width:0}
+form label{font-weight:600;font-size:16px}output{color:#006655}select,input{width:100%;margin:5px 0 0}input{accent-color:#006655;cursor:pointer}
+dt,small,footer{font-size:15px;color:#46605b}dd{margin:0;font-size:clamp(19px,2.1vw,27px);font-weight:650}dl{flex-wrap:wrap;border-bottom:1px solid #dfe6e2;padding-bottom:20px;margin-bottom:18px}
+p{margin-top:12px}summary,a{cursor:pointer;color:#006655;font-weight:600}details{border-bottom:1px solid #c9d6d1;padding:15px 4px}aside{background:#e8f4ee;padding:14px;margin-top:18px;border-radius:6px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:right;border-bottom:1px solid #dae1de}td:first-child,th:first-child{text-align:left}tr[aria-current]{background:#d6eee4;font-weight:600}.scroll{overflow:auto;margin-top:12px}footer{margin-top:22px}
+@media(max-width:800px){section{flex-direction:column;gap:12px;margin:15px 0}form,article{width:100%;padding:16px}form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}form div:last-child{grid-column:span 2}main{padding:18px 12px}select,form label{font-size:14px}label{flex-wrap:wrap;gap:0}dl{gap:10px}button{padding:6px}}
+</style>
+<main><header><h1>Какие меры энергосбережения выбрать?</h1><button form="controls" type="reset">Сбросить</button></header>
+<section><form id="controls">
+<div><label for="plant">Аудит предприятия</label><select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></div>
+<div><label for="scenario">Сценарий</label><select id="scenario"><option value="0.75">Оптимистичный</option><option value="1" selected>Базовый</option><option value="1.25">Пессимистичный</option></select></div>
+<div><label for="budget">Бюджет <output id="b"></output></label><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></div>
+<div><label for="limit">Лимит средних потерь <output id="r"></output></label><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></div>
+<div><label for="months">Окупаемость каждой меры <output id="t"></output></label><input id="months" type="range" min="1" max="24" value="24"></div>
+</form>
+<article aria-live="polite"><small>Лучший выбор по ожидаемой NPV</small><h2 id="choice"></h2>
+<dl><div><dt>Ожидаемая NPV</dt><dd id="v"></dd></div><div><dt>Средние потери</dt><dd id="loss"></dd></div><div><dt>Окупаемость до</dt><dd id="time"></dd></div></dl>
+<p id="spend"></p><p id="why"></p><aside id="chance"></aside></article></section>
+<details><summary>Что меняется при другом сценарии?</summary>
+<p>Сравним один и тот же вариант во всех сценариях. При росте вероятности невнедрения средние потери растут, а ожидаемая NPV снижается. Справа показан лучший допустимый набор для каждого случая.</p><div class="scroll" id="compare"></div></details>
+<details><summary>Какие ещё наборы стоит рассмотреть?</summary><p>Здесь собраны варианты Парето. Чтобы улучшить один из трёх показателей, придётся ухудшить другой. Лимит потерь применяем после сравнения.</p><p>Чем выше точка, тем больше выгода. Чем правее, тем больше потери. Пунктир показывает лимит, если он попадает на шкалу. Срок указан в таблице.</p><svg id="plot" viewBox="0 0 690 310" role="img" aria-label="Фронт Парето. Значения приведены в таблице ниже" style="display:block;width:100%;max-width:760px;margin:auto"></svg><div class="scroll" id="options"></div></details>
+<details><summary>Как мы считаем выгоду, риск и срок?</summary>
+<p>NPV показывает сегодняшнюю стоимость экономии за пять лет при ставке 5% за вычетом затрат. При невнедрении по нашей модели затраты пропадают полностью. Средние потери равны сумме затрат на каждую меру с весом, равным вероятности её невнедрения.</p>
+<p>Вероятности взяты из долей невнедрения в группах с похожей окупаемостью. В оптимистичном сценарии умножаем их на 0,75, в пессимистичном на 1,25. Для вероятности превышения лимита перебираем исходы выбранных мер, считая их независимыми.</p>
+<p>Для каждой меры резервируем сумму, округлённую вверх до 500 $. Срок показывает, за сколько месяцев при успехе окупится самая медленная мера. Для расчёта берём оценки энергоаудита.</p><div class="scroll" id="items"></div></details>
+<footer>Данные IAC · 3 аудита по 12 рекомендаций · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/lab2/project">Описание модели и исходные данные</a></footer>
+</main><script>
+const data={
+  "counts": [
+    [
+      6827,
+      6719
+    ],
+    [
+      2186,
+      3357
+    ],
+    [
+      2736,
+      4910
+    ]
+  ],
+  "cases": {
+    "UK1901": [
+      {
+        "id": "UK190101",
+        "cost": 5715,
+        "saving": 3739.0,
+        "time": 19,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC5!17381",
+        "risk": 3460.95,
+        "npv": 669.66
+      },
+      {
+        "id": "UK190102",
+        "cost": 750,
+        "saving": 4381.0,
+        "time": 3,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17382",
+        "risk": 372.01,
+        "npv": 8809.32
+      },
+      {
+        "id": "UK190103",
+        "cost": 2270,
+        "saving": 5843.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17383",
+        "risk": 1125.95,
+        "npv": 10479.4
+      },
+      {
+        "id": "UK190104",
+        "cost": 20000,
+        "saving": 22646.0,
+        "time": 11,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17384",
+        "risk": 9920.28,
+        "npv": 29413.46
+      },
+      {
+        "id": "UK190105",
+        "cost": 245,
+        "saving": 507.0,
+        "time": 6,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17385",
+        "risk": 121.52,
+        "npv": 861.27
+      },
+      {
+        "id": "UK190106",
+        "cost": 520,
+        "saving": 283.0,
+        "time": 23,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC5!17386",
+        "risk": 314.91,
+        "npv": -36.75
+      },
+      {
+        "id": "UK190107",
+        "cost": 7515,
+        "saving": 9301.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17387",
+        "risk": 3727.55,
+        "npv": 12779.73
+      },
+      {
+        "id": "UK190108",
+        "cost": 188,
+        "saving": 1566.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17388",
+        "risk": 93.25,
+        "npv": 3229.0
+      },
+      {
+        "id": "UK190110",
+        "cost": 550,
+        "saving": 265.0,
+        "time": 25,
+        "year": 2019,
+        "bucket": 2,
+        "row": "RECC5!17390",
+        "risk": 353.17,
+        "npv": -139.41
+      },
+      {
+        "id": "UK190111",
+        "cost": 280,
+        "saving": 754.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17391",
+        "risk": 138.88,
+        "npv": 1365.22
+      },
+      {
+        "id": "UK190112",
+        "cost": 360,
+        "saving": 467.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17392",
+        "risk": 178.57,
+        "npv": 658.99
+      },
+      {
+        "id": "UK190113",
+        "cost": 156,
+        "saving": 4132.0,
+        "time": 1,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC5!17393",
+        "risk": 77.38,
+        "npv": 8860.0
+      }
+    ],
+    "WM0121": [
+      {
+        "id": "WM012102",
+        "cost": 20000,
+        "saving": 31043.2681,
+        "time": 8,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28887",
+        "risk": 9920.28,
+        "npv": 47736.25
+      },
+      {
+        "id": "WM012103",
+        "cost": 23000,
+        "saving": 25238.943,
+        "time": 11,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28888",
+        "risk": 11408.33,
+        "npv": 32071.24
+      },
+      {
+        "id": "WM012105",
+        "cost": 12240,
+        "saving": 12567.541000000001,
+        "time": 12,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28890",
+        "risk": 6071.21,
+        "npv": 15182.31
+      },
+      {
+        "id": "WM012106",
+        "cost": 10926,
+        "saving": 10644.38,
+        "time": 13,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28891",
+        "risk": 6616.68,
+        "npv": 7250.2
+      },
+      {
+        "id": "WM012107",
+        "cost": 3060,
+        "saving": 6876.22,
+        "time": 6,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28892",
+        "risk": 1517.8,
+        "npv": 11943.88
+      },
+      {
+        "id": "WM012108",
+        "cost": 7920,
+        "saving": 6741.0,
+        "time": 15,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28893",
+        "risk": 4796.28,
+        "npv": 3590.84
+      },
+      {
+        "id": "WM012109",
+        "cost": 4115,
+        "saving": 5083.0,
+        "time": 10,
+        "year": 2018,
+        "bucket": 0,
+        "row": "RECC5!28894",
+        "risk": 2041.1,
+        "npv": 6976.08
+      },
+      {
+        "id": "WM012110",
+        "cost": 2330,
+        "saving": 1624.89335,
+        "time": 18,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28895",
+        "risk": 1411.03,
+        "npv": 444.65
+      },
+      {
+        "id": "WM012111",
+        "cost": 2400,
+        "saving": 1373.60705,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28896",
+        "risk": 1453.42,
+        "npv": -54.45
+      },
+      {
+        "id": "WM012112",
+        "cost": 1848,
+        "saving": 1095.0,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28897",
+        "risk": 1119.13,
+        "npv": 21.81
+      },
+      {
+        "id": "WM012113",
+        "cost": 1843,
+        "saving": 1065.0,
+        "time": 21,
+        "year": 2018,
+        "bucket": 1,
+        "row": "RECC5!28898",
+        "risk": 1116.1,
+        "npv": -24.42
+      },
+      {
+        "id": "WM012114",
+        "cost": 3450,
+        "saving": 1060.0,
+        "time": 40,
+        "year": 2018,
+        "bucket": 2,
+        "row": "RECC5!28899",
+        "risk": 2215.34,
+        "npv": -1807.64
+      }
+    ],
+    "MI0365": [
+      {
+        "id": "MI036502",
+        "cost": 2300,
+        "saving": 22459.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8300",
+        "risk": 1140.83,
+        "npv": 46705.42
+      },
+      {
+        "id": "MI036503",
+        "cost": 12640,
+        "saving": 10931.0,
+        "time": 14,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC3!8301",
+        "risk": 7654.67,
+        "npv": 6025.62
+      },
+      {
+        "id": "MI036504",
+        "cost": 13390,
+        "saving": 13590.0,
+        "time": 12,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8302",
+        "risk": 6641.63,
+        "npv": 16263.31
+      },
+      {
+        "id": "MI036506",
+        "cost": 6898,
+        "saving": 10965.0,
+        "time": 8,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8304",
+        "risk": 3421.51,
+        "npv": 17027.57
+      },
+      {
+        "id": "MI036507",
+        "cost": 10416,
+        "saving": 10416.0,
+        "time": 12,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8305",
+        "risk": 5166.48,
+        "npv": 12311.66
+      },
+      {
+        "id": "MI036508",
+        "cost": 11078,
+        "saving": 10108.0,
+        "time": 14,
+        "year": 2019,
+        "bucket": 1,
+        "row": "RECC3!8306",
+        "risk": 6708.73,
+        "npv": 6182.28
+      },
+      {
+        "id": "MI036509",
+        "cost": 6228,
+        "saving": 7981.0,
+        "time": 10,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8307",
+        "risk": 3089.18,
+        "npv": 11186.5
+      },
+      {
+        "id": "MI036510",
+        "cost": 960,
+        "saving": 7083.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8308",
+        "risk": 476.17,
+        "npv": 14495.07
+      },
+      {
+        "id": "MI036511",
+        "cost": 1980,
+        "saving": 5193.0,
+        "time": 5,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8309",
+        "risk": 982.11,
+        "npv": 9351.1
+      },
+      {
+        "id": "MI036512",
+        "cost": 384,
+        "saving": 3967.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8310",
+        "risk": 190.47,
+        "npv": 8271.97
+      },
+      {
+        "id": "MI036513",
+        "cost": 13180,
+        "saving": 3252.0,
+        "time": 49,
+        "year": 2019,
+        "bucket": 2,
+        "row": "RECC3!8311",
+        "risk": 8463.26,
+        "npv": -8141.37
+      },
+      {
+        "id": "MI036514",
+        "cost": 216,
+        "saving": 1552.0,
+        "time": 2,
+        "year": 2019,
+        "bucket": 0,
+        "row": "RECC3!8312",
+        "risk": 107.14,
+        "npv": 3170.46
+      }
+    ]
+  }
+}
+;
+const el=id=>document.getElementById(id);
+const money=x=>Math.round(x).toLocaleString('ru-RU')+' $';
+const names=p=>p.items.map(x=>x.id.slice(-2)).join(' + ')||'∅';
+const annuity=Array.from({length:5},(_,i)=>1.05**(-i-1)).reduce((a,b)=>a+b);
+function calculate(id,factor,budget,months=24){
+ const projects=data.cases[id].map(p=>{
+   const [yes,no]=data.counts[p.bucket];
+   const q=Math.min(1,factor*(no+1)/(yes+no+2));
+   return {...p,q,reserve:Math.ceil(p.cost/500)*500,loss:Math.round(100*q*p.cost),
+     value:Math.round(100*((1-q)*annuity*p.saving-p.cost))};
+ });
+ const plans=[{items:[],reserve:0,cost:0,value:0,loss:0,time:0}];
+ for(const p of projects){
+   if(p.time>months)continue;
+   for(const a of plans.slice()){
+     if(a.reserve+p.reserve>budget)continue;
+     plans.push({items:[...a.items,p],reserve:a.reserve+p.reserve,cost:a.cost+p.cost,
+       value:a.value+p.value,loss:a.loss+p.loss,time:Math.max(a.time,p.time)});
+   }
+ }
+ plans.sort((a,b)=>b.value-a.value||a.loss-b.loss||a.time-b.time||a.reserve-b.reserve);
+ const front=[];
+ for(const a of plans){
+   if(!front.some(b=>b.loss<=a.loss&&b.time<=a.time))front.push(a);
+ }
+ return {projects,front};
+}
+function tail(items,limit){
+ function walk(i,total){
+   if(total>limit)return 1;
+   if(i===items.length)return 0;
+   const p=items[i];
+   return p.q*walk(i+1,total+p.cost)+(1-p.q)*walk(i+1,total);
+ }
+ return walk(0,0);
+}
+
+function table(id,head,rows){
+ const line=(cells,tag)=>cells.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('');
+ el(id).innerHTML='<table><thead><tr>'+line(head,'th')+'</tr></thead><tbody>'+
+ rows.map(([active,...cells])=>'<tr'+(active?' aria-current="true"':'')+'>'+line(cells,'td')+'</tr>').join('')+'</tbody></table>';
+}
+function drawFront(cases,best,limit){
+ const all=cases.flatMap(s=>s.front);
+ const maxX=Math.max(1000,...all.map(p=>Math.ceil(p.loss/100000)*1000));
+ const maxY=Math.max(1000,...all.map(p=>Math.ceil(p.value/100000)*1000));
+ const x=v=>80+560*v/maxX,y=v=>235-190*v/maxY;
+ let svg='<text x="15" y="21">Ожидаемая NPV, $</text><text x="640" y="291" text-anchor="end">Средние потери, $</text>';
+ for(let i=0;i<=4;i++){
+   const a=maxX*i/4,b=maxY*i/4;
+   svg+='<path stroke="#c6d6d1" d="M80 '+y(b)+'H640 M'+x(a)+' 45V235"/>';
+   svg+='<text x="70" y="'+(y(b)+5)+'" text-anchor="end">'+Math.round(b)+'</text>';
+   svg+='<text x="'+x(a)+'" y="259" text-anchor="middle">'+Math.round(a)+'</text>';
+ }
+ if(limit<=maxX)svg+='<path stroke="#ac4122" stroke-width="2" stroke-dasharray="6 4" d="M'+x(limit)+' 38V235"/>';
+ const front=cases.find(s=>s.active).front;
+ for(const p of [...front.filter(s=>s!==best),best]){
+   const cx=x(p.loss/100),cy=y(p.value/100);
+   svg+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(p===best?8:5)+'" fill="'+(p===best?'#006655':'#637892')+'" stroke="white"><title>'+names(p)+' · '+p.time+' мес.</title></circle>';
+   if(p===best)svg+='<text fill="#006655" font-weight="bold" text-anchor="'+(cx>360?'end':'start')+'" x="'+cx+'" y="'+(cy-13)+'">'+names(p)+'</text>';
+ }
+ el('plot').innerHTML=svg;
+}
+
+function render(){
+ const b=+el('budget').value,r=+el('limit').value,t=+el('months').value,id=el('plant').value;
+ const show=(key,v)=>el(key).textContent=v;
+ const pct=x=>(x*100).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+ const npv=p=>money(p.value/100),risk=p=>money(p.loss/100);
+ show('b',money(b));show('r',money(r));show('t',t+' мес.');
+ const cases=Array.from(el('scenario').options,o=>{
+   const {projects,front}=calculate(id,+o.value,b,t);
+   return {projects,front,best:front.find(p=>p.loss<=100*r),active:o.selected,label:o.text};
+ });
+ const {projects,front,best}=cases.find(s=>s.active),top=front[0];
+ show('choice',best.items.length?'Выбрать '+names(best):'Пока ничего не выбирать');
+ show('v',npv(best));show('loss',risk(best));show('time',best.time?best.time+' мес.':'—');
+ show('spend','Затраты '+money(best.cost)+'. С учётом округления резервируем '+money(best.reserve)+' из '+money(b)+'.');
+ show('why',top!==best?'У набора '+names(top)+' выше ожидаемая NPV, но средние потери составят '+risk(top)+'. Это выше лимита на '+money((top.loss-100*r)/100)+'.':best.items.length?'Этот набор даёт максимальную ожидаемую NPV даже без лимита потерь.':'При таком бюджете и сроке нет набора с положительной ожидаемой NPV.');
+ show('chance','Вероятность потерять больше '+money(r)+' за один раз — '+pct(tail(best.items,r))+'. Лимит ограничивает средние потери.');
+ drawFront(cases,best,r);
+ const ref=cases[1].front[0];
+ table('compare',['Сценарий','Потери '+names(ref),'NPV '+names(ref),'Лучший набор','Его NPV'],cases.map(c=>{
+   const fixed=c.projects.filter(p=>ref.items.some(x=>x.id===p.id));
+   const sum=k=>money(fixed.reduce((a,p)=>a+p[k],0)/100);
+   return [c.active,c.label,sum('loss'),sum('value'),names(c.best),npv(c.best)];
+ }));
+ table('options',['Набор','Резерв','NPV','Потери','Месяцы','Лимит потерь'],front.map(p=>[p===best,names(p),money(p.reserve),npv(p),risk(p),p.time,p.loss>100*r?'Выше лимита':p===best?'Выбран':'В пределах']));
+ table('items',['Мера','Затраты','Экономия в год','Месяцы','Невнедрение','NPV'],projects.map(p=>[best.items.includes(p),p.id.slice(-2),money(p.cost),money(p.saving),p.time,pct(p.q),npv(p)]));
+}
+el('controls').oninput=render;
+el('controls').onreset=()=>setTimeout(render,0);
+render();
+</script></html>

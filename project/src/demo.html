@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Какие меры энергосбережения выбрать?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f1;color:#173732;font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;padding:4vh 24px;margin:auto}header,section,dl,label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1,h2,p,dl{margin:0}h1{font-size:clamp(23px,3vw,34px);line-height:1.15}h2{font-size:clamp(32px,4vw,48px);line-height:1.1;margin:8px 0 25px;color:#006655}
+button,select{font:inherit;color:inherit;background:white;border:1px solid #879b95;padding:9px;border-radius:6px;cursor:pointer}button{font-size:15px}
+section{align-items:stretch;margin:26px 0 16px;gap:22px}
+form,article{padding:26px;background:white;border-radius:14px}form{width:34%;display:grid;gap:14px}article{flex:1;min-width:0}
+form label{font-weight:600;font-size:16px}output{color:#006655}select,input{width:100%;margin:5px 0 0}input{accent-color:#006655;cursor:pointer}
+dt,small,footer{font-size:15px;color:#46605b}dd{margin:0;font-size:clamp(19px,2.1vw,27px);font-weight:650}dl{flex-wrap:wrap;border-bottom:1px solid #dfe6e2;padding-bottom:20px;margin-bottom:18px}
+p{margin-top:12px}summary,a{cursor:pointer;color:#006655;font-weight:600}details{border-bottom:1px solid #c9d6d1;padding:15px 4px}aside{background:#e8f4ee;padding:14px;margin-top:18px;border-radius:6px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:right;border-bottom:1px solid #dae1de}td:first-child,th:first-child{text-align:left}tr[aria-current]{background:#d6eee4;font-weight:600}.scroll{overflow:auto;margin-top:12px}footer{margin-top:22px}
+@media(max-width:800px){section{flex-direction:column;gap:12px;margin:15px 0}form,article{width:100%;padding:16px}form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}form div:last-child{grid-column:span 2}main{padding:18px 12px}select,form label{font-size:14px}label{flex-wrap:wrap;gap:0}dl{gap:10px}button{padding:6px}}
+.bar{display:grid;grid-template-columns:68px 1fr 98px;align-items:center;font-size:15px;margin:6px 0}.bar span:last-child{text-align:right}h3{margin:18px 0 8px}article h2{overflow-wrap:anywhere;font-size:clamp(27px,3vw,40px)}form details{grid-column:1/-1}form details label{margin-top:14px}form{align-content:start}</style>
+<main><header><h1>Какие меры энергосбережения выбрать?</h1><button form="controls" type="reset">Сбросить</button></header>
+<section><form id="controls">
+<div><label for="plant">Аудит предприятия</label><select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></div>
+<div><label for="scenario">Цена электроэнергии</label><select id="scenario"><option selected value="base">По аудиту</option><option value="low">Ниже на 7,19%</option><option value="high">Выше на 7,29%</option></select></div>
+<div><label for="budget">Бюджет <output id="b"></output></label><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></div>
+<div><label for="limit">Допустимый убыток <output id="r"></output></label><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></div>
+<div><label for="months">Окупаемость каждой меры <output id="t"></output></label><input id="months" type="range" min="1" max="60" value="24"></div>
+<details><summary>Условия внедрения</summary>
+<label for="k">Без экономии останутся</label><select id="k"><option value="1">Одна мера</option><option value="2">До двух мер</option></select>
+<label for="performance">Доля экономии <output id="a"></output></label><input id="performance" type="range" min="0" max="100" step="5" value="100">
+<label for="overrun">Рост затрат <output id="c"></output></label><input id="overrun" type="range" min="0" max="50" value="0">
+<label for="rate">Реальная ставка <output id="i"></output></label><input id="rate" type="range" min="0" max="20" value="5">
+</details></form>
+<article aria-live="polite"><small>Максимальная NPV в заданных пределах</small><h2 id="choice"></h2>
+<dl><div><dt>Затраты</dt><dd id="cost"></dd></div><div><dt>NPV за 5 лет</dt><dd id="v"></dd></div><div><dt>Окупаемость до</dt><dd id="time"></dd></div></dl>
+<p id="why"></p><aside id="stress"></aside>
+<h3>Как срок влияет на NPV</h3><div id="bars"></div>
+<small>Для каждого срока заново подбираем меры при вашем бюджете и лимите убытка.</small></article></section>
+<details><summary>Как меняется решение при другом тарифе?</summary>
+<p>Берём крайние годовые изменения промышленного тарифа США за 2015–2024 годы с поправкой на инфляцию. На пять лет меняем только цену потребляемой электроэнергии. Другие статьи экономии оставляем в ценах аудита.</p><div class="scroll" id="compare"></div></details>
+<details><summary>Какие есть компромиссы по NPV, риску и сроку?</summary>
+<p>В таблице варианты Парето до ограничения убытка. Улучшить один показатель можно только за счёт другого. Сначала сравниваем NPV, при равенстве выбираем меньший убыток, затем меньший срок.</p><div class="scroll" id="options"></div></details>
+<details><summary>Какие меры вошли в расчёт?</summary>
+<p>Внедрение оплачиваем сразу. Экономия поступает пять лет. Срок показывает, когда окупится самая медленная мера при штатной работе. Проверяем, выдержит ли весь набор полную потерю экономии одной или двух мер. Общий сбой всех систем этим тестом не покрывается, если мер больше.</p><div class="scroll" id="items"></div></details>
+<footer>Оценки IAC · Тарифы EIA · Инфляция BLS · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/lab2/project">Данные и алгоритм</a></footer>
+</main><script>
+/*MODEL*/
+const data=/*DATA*/;
+const macro=shocks(data.macro);
+const el=id=>document.getElementById(id);
+const show=(id,v)=>el(id).textContent=v;
+const money=x=>(x/100).toLocaleString('ru-RU',{maximumFractionDigits:0})+' $';
+const names=p=>p.ids.map(x=>x.slice(-2)).join(' + ')||'∅';
+function table(id,head,rows){
+ const line=(cells,tag)=>cells.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('');
+ el(id).innerHTML='<table><thead><tr>'+line(head,'th')+'</tr></thead><tbody>'+
+ rows.map(([active,...cells])=>'<tr'+(active?' aria-current="true"':'')+'>'+line(cells,'td')+'</tr>').join('')+'</tbody></table>';
+}
+function render(){
+ const settings=Object.fromEntries(['budget','limit','months','performance','overrun','rate','k'].map(key=>[key,+el(key).value]));
+ const {budget,months,limit,k}=settings;
+ const rows=data.iac.cases[el('plant').value];
+ show('b',money(budget*100));show('r',money(limit*100));show('t',months+' мес.');
+ for(const [id,key] of [['a','performance'],['c','overrun'],['i','rate']])show(id,settings[key]+'%');
+ const scenarios=Array.from(el('scenario').options,o=>{
+   const projects=prepare(rows,data.electric,{...settings,factor:macro[o.value]});
+   const {front}=optimize(projects,settings);
+   return {projects,front,best:choose(front,limit),active:o.selected,label:o.text};
+ });
+ const {projects,front,best}=scenarios.find(s=>s.active),top=front[0];
+ show('choice',best.ids.length?'Выбрать '+names(best):'Отложить вложения');
+ show('v',money(best.value));show('cost',money(best.cost));show('time',best.time?best.time+' мес.':'—');
+ show('why',top!==best?'Вариант '+names(top)+' даёт NPV '+money(top.value)+', но возможный убыток '+money(top.loss)+' превышает лимит.':best.ids.length?'Эта комбинация даёт самую высокую NPV даже без ограничения убытка.':'В пределах бюджета и срока нет набора с положительной NPV.');
+ const failed=projects.filter(p=>best.ids.includes(p.id)).sort((a,b)=>b.pv-a.pv).slice(0,k);
+ show('stress',failed.length?'Если исчезнет вся экономия от '+failed.map(p=>p.id.slice(-2)).join(' и ')+', NPV составит '+money(best.stress)+'. Это худший исход при '+(k===1?'одном отказе.':'отказе до двух мер.'):'При пустом наборе вложения и убыток равны нулю.');
+ const curve=[...new Set([6,10,12,24,months])].sort((a,b)=>a-b).map(t=>[t,choose(optimize(projects,{...settings,months:t}).front,limit)]);
+ const max=Math.max(1,...curve.map(([,p])=>p.value));
+ el('bars').innerHTML=curve.map(([t,p])=>'<div class="bar" title="'+names(p)+'"><span>'+t+' мес.</span><div><div style="background:'+(t===months?'#006655':'#95b8af')+';height:13px;width:'+100*p.value/max+'%"></div></div><span>'+money(p.value)+'</span></div>').join('');
+ table('compare',['Тариф','Набор','NPV','После отказов','Месяцы'],scenarios.map(s=>[s.active,s.label,names(s.best),money(s.best.value),money(s.best.stress),s.best.time]));
+ table('options',['Набор','Затраты','NPV','Убыток','Месяцы','Статус'],front.map(p=>[p===best,names(p),money(p.cost),money(p.value),money(p.loss),p.time,p.loss>100*limit?'Выше лимита':p===best?'Выбран':'Допустим']));
+ table('items',['Мера','Затраты','Экономия в год','Месяцы','NPV','Выбор'],projects.map(p=>[best.ids.includes(p.id),p.id.slice(-2),money(p.cost),money(100*p.annual),isFinite(p.time)?p.time:'∞',money(p.value),best.ids.includes(p.id)?'Да':'—']));
+}
+el('controls').oninput=render;
+el('controls').onreset=()=>setTimeout(render,0);
+render();
+</script></html>
