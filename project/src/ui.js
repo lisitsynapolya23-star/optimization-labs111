@@ -41,8 +41,7 @@ function card(p,best){
  [['Затраты',money(p.cost)],['Экономия в год',money(100*p.annual)],['Окупаемость',isFinite(p.time)?p.time+' мес.':'Нет']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</article>';
 }
 function drawPareto(front,best,limit){
- const X=snap(front[0].loss/1e5+Math.max(0,...front.map(p=>p.loss/1e5))*.1);
- const maxX=Math.max(X,snap(Math.max(...front.map(p=>p.loss/1e5))));
+ const maxX=snap(Math.max(...front.map(p=>p.loss/1e5))*1.1);
  const maxY=snap(front[0].value/1e5);
  const reason=p=>p.loss>limit*100?'Выше лимита убытка на '+money(p.loss-limit*100):p===best?'Выбран':p.value===best.value?'При равной выгоде уступает по убытку или сроку':'Меньше NPV на '+money(best.value-p.value);
  const color=p=>p===best?green:p.loss>limit*100?gray:blue;
@@ -163,7 +162,7 @@ worker.onmessage=({data:{id,exact,mc}})=>{
  const dollars=x=>money(x*100);
  const rows=[['Средняя NPV',... [exact,mc].map(s=>dollars(s.mean))],
    ...[5,50,95].map((p,i)=>[p+'%',[exact,mc].map(s=>dollars(s.quantiles[i]))].flat()),
-   ['Дольше срока',pct(exact.late.p),pct(mc.late.p)],['Выше убытка',pct(exact.excess.p),pct(mc.excess.p)]];
+   ['Дольше срока',pct(exact.late.p),pct(mc.late.p)],['Убыток выше лимита',pct(exact.excess.p),pct(mc.excess.p)]];
  set('compare',table(['Показатель','59 049 путей','2 000 проб'],rows));
  const v=exact.values,lo=Math.floor(v[0]/100)*100,hi=Math.max(lo+100,Math.ceil(v.at(-1)/100)*100);
  const freq=histogram(v,lo,hi,16),span=hi-lo;
@@ -184,10 +183,10 @@ worker.onmessage=({data:{id,exact,mc}})=>{
    const [low,high]=mc[k].ci,cx=x(.25+i/2),cy=y(mc[k].p*100);
    return tick(.25+i/2,['Срок','Убыток'][i])+line(cx,y(low*100),cx,y(high*100),blue,3)+
     [low,high].map(q=>line(cx-7,y(q*100),cx+7,y(q*100),blue,2)).join('')+
-    dot(cx,cy,blue,4)+dot(cx-15,y(exact[k].p*100),green)+label(cx,cy+(mc[k].p*100>ceiling*.8?24:-16),pct(mc[k].p));
+    dot(cx,cy,blue,4)+dot(cx-15,y(exact[k].p*100),green)+label(cx+10,cy+(mc[k].p*100>ceiling*.8?24:-16),pct(mc[k].p),'start');
  }).join(''),x=>num(x,3),4,235);
  el('events').insertAdjacentHTML('beforeend','<small>Зелёный — полный расчёт, синий — 2 000 проб. Отрезки показывают 95%-е доверительные интервалы для выборки.</small><p>'+events.map((k,i)=>['Срок','Убыток'][i]+' — '+mc[k].ci.map(pct).join(' … ')).join('. ')+'.</p>');
- set('eventNote','В выборке срок нарушен '+mc.late.hits+' раз, лимит убытка — '+mc.excess.hits+' раз из 2 000, и даже ноль нарушений не гарантирует безопасность.');
+ set('eventNote','В выборке число нарушений срока — '+mc.late.hits+', лимита убытка — '+mc.excess.hits+' из 2 000, и даже ноль нарушений не гарантирует безопасность.');
 };
 function methods(){
  const rows=data.bench;
