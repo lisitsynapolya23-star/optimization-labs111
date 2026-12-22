@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {prepare,shocks,optimize,choose,greedy} from './model.mjs';
 const read=name=>JSON.parse(readFileSync(new URL('../data/'+name+'.json',import.meta.url)));
@@ -54,5 +54,5 @@ assert.equal(audit[0].time,8);
 assert.equal(optimize([audit[0]],{budget:20000,months:8}).front[0].loss,2000000);
 assert.equal(optimize([audit[0]],{budget:19999,months:8}).front.length,1);
 assert.deepEqual(choose(optimize([],{budget:0,months:0}).front,0).ids,[]);
-writeFileSync(new URL('../results/results.json',import.meta.url),JSON.stringify({macro,series})+'\n');
+export const validated={macro,series};
 console.log(series.length+' tariff cases and 36 operational stress cases match enumeration');

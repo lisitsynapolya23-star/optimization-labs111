@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;
 <main><header><h1>Какие меры энергосбережения выбрать?</h1><button form="controls" type="reset">Сбросить</button></header>
 <section><form id="controls">
 <div><label for="plant">Аудит предприятия</label><select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option></select></div>
-<div><label for="scenario">Цена электроэнергии</label><select id="scenario"><option selected value="base">По аудиту</option><option value="low">Ниже на 7,19%</option><option value="high">Выше на 7,29%</option></select></div>
+<div><label for="scenario">Цена электроэнергии</label><select id="scenario"><option selected value="base">Базовый · по аудиту</option><option value="low">Пессимистичный · −7,19%</option><option value="high">Оптимистичный · +7,29%</option></select></div>
 <div><label for="budget">Бюджет <output id="b"></output></label><input id="budget" type="range" min="0" max="30000" step="500" value="20000"></div>
 <div><label for="limit">Допустимый убыток <output id="r"></output></label><input id="limit" type="range" min="0" max="30000" step="500" value="8000"></div>
 <div><label for="months">Окупаемость каждой меры <output id="t"></output></label><input id="months" type="range" min="1" max="60" value="24"></div>
@@ -32,13 +32,13 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;
 <p id="why"></p><aside id="stress"></aside>
 <h3>Как срок влияет на NPV</h3><div id="bars"></div>
 <small>Для каждого срока заново подбираем меры при вашем бюджете и лимите убытка.</small></article></section>
-<details><summary>Как меняется решение при другом тарифе?</summary>
-<p>Берём крайние годовые изменения промышленного тарифа США за 2015–2024 годы с поправкой на инфляцию. На пять лет меняем только цену потребляемой электроэнергии. Другие статьи экономии оставляем в ценах аудита.</p><div class="scroll" id="compare"></div></details>
+<details open><summary>Сценарный анализ · как меняется выбор?</summary>
+<p>Сравниваем исходный набор и лучший выбор после пересчёта. Берём крайние годовые изменения промышленного тарифа США за 2015–2024 годы с поправкой на инфляцию. На пять лет меняем только цену потребляемой электроэнергии. Другие статьи экономии оставляем в ценах аудита.</p><div class="scroll" id="compare"></div></details>
 <details><summary>Какие есть компромиссы по NPV, риску и сроку?</summary>
 <p>В таблице варианты Парето до ограничения убытка. Улучшить один показатель можно только за счёт другого. Сначала сравниваем NPV, при равенстве выбираем меньший убыток, затем меньший срок.</p><div class="scroll" id="options"></div></details>
-<details><summary>Какие меры вошли в расчёт?</summary>
-<p>Внедрение оплачиваем сразу. Экономия поступает пять лет. Срок показывает, когда окупится самая медленная мера при штатной работе. Проверяем, выдержит ли весь набор полную потерю экономии одной или двух мер. Общий сбой всех систем этим тестом не покрывается, если мер больше.</p><div class="scroll" id="items"></div></details>
-<footer>Оценки IAC · Тарифы EIA · Инфляция BLS · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/lab2/project">Данные и алгоритм</a></footer>
+<details><summary>Что означает номер меры?</summary>
+<p>Мера — отдельная рекомендация аудитора. Номер действует внутри одного аудита. ARC обозначает тип работ. Внедрение оплачиваем сразу. Экономия поступает пять лет. Срок показывает, когда окупится самая медленная мера при штатной работе. Проверяем, выдержит ли весь набор полную потерю экономии одной или двух мер. Общий сбой всех систем этим тестом не покрывается, если мер больше.</p><div class="scroll" id="items"></div></details>
+<footer>Оценки IAC · Тарифы EIA · Инфляция BLS · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/codex/scenario-analysis/project">Данные и алгоритм</a></footer>
 </main><script>
 /*MODEL*/
 const data=/*DATA*/;
@@ -52,6 +52,7 @@ function table(id,head,rows){
  el(id).innerHTML='<table><thead><tr>'+line(head,'th')+'</tr></thead><tbody>'+
  rows.map(([active,...cells])=>'<tr'+(active?' aria-current="true"':'')+'>'+line(cells,'td')+'</tr>').join('')+'</tbody></table>';
 }
+const types={'2.7142':'Эффективные лампы','2.4111':'Передачи и ремни','2.4146':'Регулировка скорости двигателя','2.7135':'Датчики присутствия','2.4324':'Замена привода на электрический','2.7447':'Энергосберегающие двери','2.7134':'Фотореле'};
 function render(){
  const settings=Object.fromEntries(['budget','limit','months','performance','overrun','rate','k'].map(key=>[key,+el(key).value]));
  const {budget,months,limit,k}=settings;
@@ -72,9 +73,14 @@ function render(){
  const curve=[...new Set([6,10,12,24,months])].sort((a,b)=>a-b).map(t=>[t,choose(optimize(projects,{...settings,months:t}).front,limit)]);
  const max=Math.max(1,...curve.map(([,p])=>p.value));
  el('bars').innerHTML=curve.map(([t,p])=>'<div class="bar" title="'+names(p)+'"><span>'+t+' мес.</span><div><div style="background:'+(t===months?'#006655':'#95b8af')+';height:13px;width:'+100*p.value/max+'%"></div></div><span>'+money(p.value)+'</span></div>').join('');
- table('compare',['Тариф','Набор','NPV','После отказов','Месяцы'],scenarios.map(s=>[s.active,s.label,names(s.best),money(s.best.value),money(s.best.stress),s.best.time]));
+ const base=scenarios.find(x=>x.label.includes('Базовый')).best;
+ table('compare',['Сценарий','NPV набора '+names(base),'Его срок','Новый выбор','Новая NPV'],scenarios.map(x=>{
+   const fixed=x.projects.filter(p=>base.ids.includes(p.id));
+   const time=Math.max(0,...fixed.map(p=>p.time));
+   return [x.active,x.label,money(fixed.reduce((v,p)=>v+p.value,0)),time+' мес.'+(time>months?' · дольше лимита':''),names(x.best),money(x.best.value)];
+ }));
  table('options',['Набор','Затраты','NPV','Убыток','Месяцы','Статус'],front.map(p=>[p===best,names(p),money(p.cost),money(p.value),money(p.loss),p.time,p.loss>100*limit?'Выше лимита':p===best?'Выбран':'Допустим']));
- table('items',['Мера','Затраты','Экономия в год','Месяцы','NPV','Выбор'],projects.map(p=>[best.ids.includes(p.id),p.id.slice(-2),money(p.cost),money(100*p.annual),isFinite(p.time)?p.time:'∞',money(p.value),best.ids.includes(p.id)?'Да':'—']));
+ table('items',['Мера','Работы по ARC','Затраты','Экономия в год','Месяцы','NPV','Выбор'],projects.map(p=>[best.ids.includes(p.id),p.id.slice(-2),types[data.arc[p.id]]||data.arc[p.id],money(p.cost),money(100*p.annual),isFinite(p.time)?p.time:'∞',money(p.value),best.ids.includes(p.id)?'Да':'—']));
 }
 el('controls').oninput=render;
 el('controls').onreset=()=>setTimeout(render,0);

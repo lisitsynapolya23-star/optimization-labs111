@@ -1,3 +1,3 @@
-// Полная сборка. Контрольные замеры времени запускаются отдельно.
 import './test.mjs';
+import './analysis.mjs';
 import './build.mjs';
