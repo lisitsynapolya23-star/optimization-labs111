@@ -26,7 +26,7 @@ export function knapsack({projects,B,T}) {
     }
   return best[B];
 }
-export function solve({projects,B,T},width=Infinity) {
+export function solve({projects,B,T},width=Infinity,band=1) {
   let states=[empty];
   for(const p of projects) {
     if(p.time>T) continue;
@@ -39,8 +39,10 @@ export function solve({projects,B,T},width=Infinity) {
     }
     const budgets=new Map();
     for(const cell of cells.values()) for(const s of front(cell)) {
-      if(!budgets.has(s.cost)) budgets.set(s.cost,[]);
-      budgets.get(s.cost).push(s);
+      // Optional beam compression only. Never round the actual cost.
+      const key=Math.floor(s.cost/band);
+      if(!budgets.has(key)) budgets.set(key,[]);
+      budgets.get(key).push(s);
     }
     states=[];
     for(const bucket of budgets.values()) {

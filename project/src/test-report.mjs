@@ -5,7 +5,7 @@ import {evaluate,pathProjects} from './scenarios.mjs';
 import {survival} from './distribution.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p+'.json',import.meta.url)));
 const {cases}=read('data/iac'),ec=read('data/electric'),arc=read('data/arc'),names=read('data/names');
-const report=read('results/results');
+const report=read('results/stress');
 const sample=report.simulation.find(s=>s.id==='WM0121'&&s.settings.k===1&&s.settings.months===24);
 assert.equal(Math.round(sample.exact.mean),84500);
 assert.equal(Math.round(sample.mean),84445);

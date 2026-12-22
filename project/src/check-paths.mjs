@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {paths,distribution,histogram,survival} from './distribution.mjs';
 import {shocks,prepare,optimize,choose} from './model.mjs';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p+'.json',import.meta.url)));
-const r=read('results/results'),macro=read('data/macro'),electric=read('data/electric');
+const r=read('results/stress'),macro=read('data/macro'),electric=read('data/electric');
 const {cases}=read('data/iac');
 const full=paths(macro),sample=paths(macro,417);
 assert.equal(full.length,59049);
@@ -38,5 +38,5 @@ for(const [months,factor,names] of [[24,1,'05+07+09'],[10,1,'07+09'],[10,r.macro
   assert.equal(best.ids.map(i=>i.slice(-2)).join('+'),names);
   if(months===24)assert.deepEqual([best.cost,best.value,best.stress],[1941500,8677304,3236216]);
 }
-writeFileSync(new URL('../results/results.json',import.meta.url),JSON.stringify(r)+'\n');
+writeFileSync(new URL('../results/stress.json',import.meta.url),JSON.stringify(r)+'\n');
 console.log('Full paths and sample verified for',r.simulation.length,'cases');

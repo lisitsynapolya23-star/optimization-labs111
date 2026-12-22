@@ -97,6 +97,6 @@ const demo=study.find(s=>s.id==='WM0121'&&s.months===10).results;
 assert.deepEqual(demo.map(s=>s.best.ids.length),[1,2,2]);
 const check=simulate(cases.WM0121,data,settings,100);
 assert.deepEqual(check,simulate(cases.WM0121,data,settings,100));
-save('data/projects',clean);
-save('results/results',{...result,study,simulation,bench,node:process.version});
+
+save('results/stress',{...result,study,simulation,bench,node:process.version});
 console.log('Scenarios, beam, simulation and baseline verified');

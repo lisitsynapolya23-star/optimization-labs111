@@ -18,19 +18,29 @@ def save(name):
     plt.savefig(out/(name+'.png'),dpi=160)
     plt.close()
 
-base=next(s for s in r['series'] if s['id']=='WM0121' and s['scenario']=='base'
-          and s['k']==1 and s['budget']==20000 and s['months']==24)
-fig,ax=plt.subplots(figsize=(8,5))
-for p in base['front']:
-    x,y=p['loss']/100000,p['value']/100000
-    name=' + '.join(i[-2:] for i in p['ids']) or '∅'
-    ax.scatter(x,y,s=85,color=orange if x>8 else green)
-    ax.annotate(f"{name} · {p['time']} мес.",(x,y),xytext=(-8 if x>8 else 9,5),
-                textcoords='offset points',ha='right' if x>8 else 'left',fontsize=13)
-ax.set(xlabel='Убыток при одном отказе, тыс. $',ylabel='NPV за 5 лет, тыс. $',xlim=(-1,21),ylim=(-5,130))
+
+wm=[s for s in r['series'] if s['id']=='WM0121' and s['limit']==6000]
+base=next(s for s in wm if s['scenario']=='base' and s['months']==24)
+fig,ax=plt.subplots(figsize=(9,4.7))
+for s in base['front']:
+    x,y=s['risk']/1e5,s['value']/1e5
+    label='+'.join(k[-2:] for k in s['ids'])
+    ax.scatter(x,y,color=orange if x>6 else green,s=48)
+    if label in ['02','05+07+09','07','08']:
+        ax.annotate(f"{label} · {s['time']} мес.",(x,y),xytext=(-8,6) if x>4 else (8,-4),
+                    ha='right' if x>4 else 'left',textcoords='offset points')
+ax.set(xlabel='Тарифный риск, тыс. $',ylabel='Ожидаемая NPV, тыс. $',ylim=(-6,128))
 ax.grid(alpha=.21)
 save('pareto')
-
+fig,ax=plt.subplots(figsize=(9,4.6))
+f=base['front']
+limits=sorted({0,800000,*[s['risk'] for s in f]})
+ax.step(np.array(limits)/1e5,[next(s['value']/1e5 for s in f if s['risk']<=l) for l in limits],where='post',color=green,lw=3)
+for l in [6,8]:
+    ax.scatter(l,next(s['value']/1e5 for s in f if s['risk']<=l*1e5),s=90,color=orange,zorder=3)
+ax.set(xlabel='Допустимый риск, тыс. $',ylabel='Лучшая NPV, тыс. $')
+ax.grid(alpha=.2)
+save('limits')
 records=[x['records'] for x in r['bench']]
 def matrix(key):
     return np.array([[m.get(key,np.nan) for m in row] for row in records])
@@ -52,57 +62,46 @@ for bars in [False,True]:
 
 fig,axes=plt.subplots(1,3,figsize=(13,4))
 for ax,key,title in zip(axes,['hvRatio','igd','ms'],['HV / HV* ↑','IGD ↓','Время, мс']):
-    values=matrix(key)[:,3:].mean(0)
-    ax.plot(range(6),values,'o-',color=green,lw=2,label='Луч')
+    values=matrix(key)[:,9:].mean(0)
+    ax.plot(range(6),values,'o-',color=green,lw=2,label='По диапазонам')
     ax.axhline(matrix(key)[:,2].mean(),ls='--',color=orange,label='Точная ДП')
     ax.set_xticks(range(6),[1,2,4,8,16,32])
-    ax.set(title=title,xlabel='Ширина луча W',ylim=(-max(values)*.04,None))
+    ax.set(title=title,xlabel='Ширина луча W',ylim=(0,1.05) if key=='hvRatio' else (0,None))
     ax.grid(alpha=.2)
 axes[1].legend(frameon=False)
 save('width')
 
-wm=[s for s in r['study'] if s['id']=='WM0121']
-fig,axes=plt.subplots(1,2,figsize=(12,4.5))
-for ax,study in zip(axes,wm):
-    v=[s['best']['value']/100000 for s in study['results']]
-    ax.plot(range(3),v,'o-',lw=2.5,color=green)
-    for i,s in enumerate(study['results']):
-        name='+'.join(code[-2:] for code in s['best']['ids'])
-        ax.annotate(name,(i,v[i]),xytext=(0,10),textcoords='offset points',ha='center')
-    ax.set_xticks(range(3),['−7,19%','База','+7,29%'])
-    ax.set(title=f"Окупаемость до {study['months']} мес.",xlabel='Изменение реального тарифа',
-           ylabel='NPV, тыс. $',ylim=(0,110),xlim=(-.48,2.48))
-    ax.grid(axis='y',alpha=.2)
+
+fig,ax=plt.subplots(figsize=(9,4.5))
+for m,c in [(24,green),(10,orange)]:
+    group=[s['best'] for s in wm if s['months']==m]
+    y=[s['value']/1e5 for s in group]
+    ax.plot(range(3),y,'o-',color=c,label=str(m)+' мес.',lw=3)
+    for i,s in enumerate(group):
+        ax.annotate('+'.join(x[-2:] for x in s['ids']),(i,y[i]),xytext=(0,9),ha='center',textcoords='offset points')
+ax.set_xticks(range(3),['−7,19%','База','+7,29%'])
+ax.set(xlim=(-.28,2.28),ylim=(0,108),ylabel='Ожидаемая NPV, тыс. $')
+ax.legend(frameon=False,ncol=2,loc='lower right')
+ax.grid(alpha=.2)
 save('scenarios')
-
-short,long,strict=[s for s in r['simulation'] if s['id']=='WM0121']
-exact=long['exact']
-fig,axes=plt.subplots(1,2,figsize=(12,4.35))
-bins=np.linspace(np.floor(exact['min']),np.ceil(exact['max']),17)/1000
-axes[0].bar(bins[:-1],exact['histogram'],width=np.diff(bins),align='edge',color=green,edgecolor='white')
-axes[0].set(title='Где сосредоточена выгода?',xlabel='NPV, тыс. $',ylabel='Доля путей',ylim=(0,1))
-x,y=np.array(exact['curve']).T
-axes[1].step(x/1000,y,where='post',color=blue,lw=2.5)
-axes[1].scatter([80],[exact['atLeast80000']],color=orange,s=60,zorder=3)
-axes[1].set(title='Как часто NPV не ниже порога?',xlabel='Порог, тыс. $',ylabel='Доля путей',ylim=(0,1))
-for ax in axes: ax.grid(axis='y',alpha=.2)
+mc=next(s for s in r['simulation'] if s['id']=='WM0121' and s['limit']==6000)
+v=np.array(mc['values'])/1000
+fig,ax=plt.subplots(figsize=(9,4.5))
+ax.hist(v,28,color=green,edgecolor='white')
+ax.axvline(mc['fixed']['value']/1e5-6,color=orange,lw=3,label='Недобор 6 тыс. $')
+ax.set(xlabel='NPV, тыс. $',ylabel='Число проб')
+ax.legend(frameon=False)
 save('distribution')
-
-fig,ax=plt.subplots(figsize=(11,4.1))
-for i,(entry,key) in enumerate([(long,'excess'),(strict,'excess'),(short,'late')]):
-    event=entry[key]
-    p=event['p']*100
-    lo,hi=np.array(event['ci'])*100
-    truth=entry['exact'][key]['p']*100
-    ax.errorbar(p,i+.11,xerr=[[max(0,p-lo)],[max(0,hi-p)]],fmt='o',color=blue,capsize=5)
-    ax.scatter(truth,i-.11,marker='D',color=green)
-    ax.text(hi+.25,i+.11,f'{p:.2f}%',va='center',color=blue)
-    ax.text(truth+.25,i-.11,f'{truth:.2f}%',va='center',color=green)
-ax.set_yticks(range(3),['Убыток > 8 000 $ при 1 отказе','Убыток > 0 $ при 2 отказах','Срок > 10 мес. для 07 + 09'])
-ax.set(xlim=(-.35,16.5),ylim=(-.5,2.5),xlabel='Доля нарушений, %')
-ax.grid(axis='x',alpha=.25)
+fig,ax=plt.subplots(figsize=(9,4.5))
+x=np.linspace(0,12,151)
+for s in r['simulation']:
+    if s['id']!='WM0121':continue
+    shortfall=s['fixed']['value']/1e5-np.array(s['values'])/1000
+    ax.plot(x,[np.mean(shortfall>z) for z in x],lw=3,label='+'.join(k[-2:] for k in s['fixed']['ids']))
+ax.set(ylim=(0,1),xlabel='Порог недобора, тыс. $',ylabel='Доля проб выше порога')
+ax.legend(frameon=False)
+ax.grid(alpha=.2)
 save('probabilities')
-
 # Синтетика изолирована от аудитов IAC.
 syn=json.loads((root/'results/synthetic/times.json').read_text())['rows']
 sizes=sorted({x['n'] for x in syn})

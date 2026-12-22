@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Инвестиционный портфель</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142f35;background:#f6f7f3;font:17px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1160px,94%);margin:auto}header,.row,.pair,nav,.stats,.key{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #cbd6d0}header strong{letter-spacing:.08em;font-size:15px}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4vw,55px);letter-spacing:-.04em;line-height:1.12;margin:32px 0 10px}h2,.big{font-size:clamp(25px,2.4vw,33px);line-height:1.2;font-weight:650;letter-spacing:-.025em}h3{font-size:20px;line-height:1.25}h2 span,.big span{font-size:17px;color:#007367;margin-right:12px;vertical-align:middle}p{margin:10px 0 18px;max-width:90ch;color:#425a5e}small,footer{font-size:15px;color:#425a5e}
+section,.methods{margin:36px 0 0;padding-top:32px;border-top:1px solid #cad6cf}section:first-of-type{border:0;padding:0;margin-top:26px}
+select,button,input{font:inherit;accent-color:#007366;cursor:pointer}select,button{background:white;border:1px solid #b3c5bf;border-radius:8px;color:#154844;padding:9px 14px}button:hover,button:focus-visible,select:hover{border-color:teal;background:#ebf4ef}
+.cards,.trio,.split,.duo,.plots{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:17px 0}.trio,.plots{grid-template-columns:repeat(3,1fr)}.duo{grid-template-columns:1fr 1fr}.split{grid-template-columns:36% 1fr}
+.cards>*,.trio>*,.paper,figure{min-width:0;background:white;padding:20px;border-radius:14px;border:1px solid #dae2dc;margin:0}
+.card{display:flex;flex-direction:column;gap:7px}.card h3{min-height:2.55em}.badge{color:#006c5f;font-weight:700;font-size:15px}.card.active,.trio .active{border-color:#008373;background:#f0faf4}.card div:not(.row){display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:16px}.card .row{gap:4px}.card b{white-space:nowrap}summary{cursor:pointer;color:#006c5f;font-weight:600;padding:9px 0}details[open]>summary{margin-bottom:10px}#more{margin-top:-10px}
+label{display:flex;justify-content:space-between;font-weight:600;align-items:center;gap:6px;flex-wrap:wrap}output{color:#006c5f;font-weight:700}input[type=range]{width:100%;margin:12px 0 18px}
+#answer{background:#123d3b;color:white;padding:25px;border:0}#answer p,#answer small{color:#e1eeec}#answer h3{font-size:clamp(27px,3vw,42px);color:#e0f59f;overflow-wrap:anywhere}#answer p{margin:9px 0}.stats{padding:18px 0;margin:13px 0;border-block:1px solid #49706a;justify-content:space-between}.stats b{display:block;font-size:clamp(22px,2vw,29px)}
+#conditions{padding-top:6px}#conditions input{margin-bottom:12px}#conditions select{width:100%;margin:8px 0 14px}
+figure{margin-top:16px}figcaption,.note{border-left:3px solid #007366;padding:5px 0 5px 14px;margin:12px 0 0;font-weight:600;line-height:1.4}.plots figure,.duo figure{margin:0}.plots,.duo{align-items:stretch}
+svg{display:block;width:100%;font-family:inherit;font-size:15px;fill:#27494e;overflow:visible}svg text{font-variant-numeric:tabular-nums;paint-order:stroke fill;stroke:white;stroke-width:4px;stroke-linejoin:round}
+svg .grid{stroke:#dbe4e1;stroke-width:1}svg .point{cursor:pointer;outline:none}svg .point:hover circle,svg .point:focus circle{stroke:#ec943a;stroke-width:4}
+#points{display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:7px;margin:10px 0}#points button{text-align:left;padding:9px 12px;color:#175451;font-size:16px}#points .picked{background:#056758;color:white}#points .outside{background:#eef1f1;color:#56626a}
+#tip{min-height:56px;background:#edf3f2;padding:12px;border-radius:8px}#tip b{color:#006456}
+table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:right;border-bottom:1px solid #dfe7e4;padding:10px 8px}td:first-child,th:first-child{text-align:left}th{color:#365253}td{font-variant-numeric:tabular-nums}tr.selected{background:#e5f4ed}.scroll{overflow-x:auto;margin:12px 0}.scroll table{min-width:520px}
+.trio strong{font-size:24px;display:block;margin:10px 0;color:#00685d}.trio p{margin-bottom:0;font-size:16px}#mc h3{margin-top:16px}#mc figure h3{margin-top:0}
+a{color:#00695b}footer{margin:32px 0;padding:20px 0;border-top:1px solid #cbd9d5}button:focus-visible,summary:focus-visible{outline:3px solid #d38419}
+[hidden]{display:none!important}
+@media(max-width:950px){.cards,.plots{grid-template-columns:1fr 1fr}.duo,.split{grid-template-columns:1fr}.trio{grid-template-columns:1fr}.card h3{min-height:0}.stats{justify-content:flex-start;gap:24px}}
+@media(max-width:620px){main,header{width:92%}header{gap:10px;padding:14px 0}header strong{width:100%}header button,header select{font-size:15px;padding:9px}h1{margin-top:22px}.cards,.plots{grid-template-columns:1fr}.card{padding:13px 16px;gap:3px}.card h3{font-size:18px}.paper,figure,#answer{padding:14px}.stats{gap:12px}.stats b{font-size:22px}#points{grid-template-columns:1fr 1fr}#points button{font-size:14px;padding:7px}section{margin-top:24px;padding-top:24px}th,td{font-size:14px;padding:8px 3px}label{font-size:16px}.card div:not(.row){font-size:15px}nav{gap:5px}header label{font-size:0}.big span,h2 span{display:block;margin-bottom:6px}#tip{font-size:16px}}
+
+input[type=number]{width:118px;border:1px solid #bacdc7;border-radius:6px;padding:4px 6px;color:#075c54;font-weight:600}
+textarea{width:100%;font-size:16px}#answer .row{padding-block:6px;gap:4px}
+#answer .row span{max-width:76%;overflow-wrap:anywhere}
+#answer h3{line-height:1.15}#answer small{display:block;margin-top:12px}
+#answer .stats{gap:12px}#answer .stats b{font-size:24px}
+#conditions label{margin-top:5px}#conditions input[type=number]{margin:0}
+#mix{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#486561;margin:12px 0}
+#mix i{border-right:2px solid #123d3b}td{overflow-wrap:anywhere}#scenarioGrid button{margin-top:14px}
+</style></head><body>
+
+<header><strong>ИНВЕСТИЦИОННЫЙ ПОРТФЕЛЬ</strong><nav><a href="#options">Альтернативы</a><a href="#test" id="check">Сценарии</a><button id="reset">Сбросить</button></nav></header>
+<main><h1>В какие проекты вложить деньги?</h1>
+<p>Выбираем набор с наибольшей ожидаемой чистой выгодой (NPV) в пределах трёх ограничений.</p>
+<div class="split">
+<div id="conditions" class="paper">
+<label for="plant">Набор проектов</label><select id="plant"><option>WM0121</option><option>UK1901</option><option>MI0365</option><option value="own">Свои проекты</option></select>
+<div id="custom" hidden><label for="csv">Код; затраты; ожидаемая NPV; риск; срок</label><textarea rows="5" id="csv"></textarea><p>До 12 строк. Деньги в долларах, срок завершения в месяцах. Разделитель дробной части — точка. Сначала загружен пример IAC с окупаемостью.</p></div>
+<div id="tariff"><label for="scenario">Стартовая цена электричества</label><select id="scenario"><option value="low">Низкая (−7,19%)</option><option selected value="base">Базовая</option><option value="high">Высокая (+7,29%)</option></select></div>
+<div id="controls"></div>
+<details id="more"><summary>Условия инвестирования</summary>
+<label>Реальная ставка, % <input type="number" id="rate" value="5" min="0" max="50"></label>
+<label>Доля экономии, % <input type="number" id="performance" value="100" min="0" max="150"></label>
+<label>Рост затрат, % <input type="number" id="overrun" value="0" min="0" max="100"></label>
+</details></div>
+<div class="paper" id="answer" aria-live="polite"></div></div>
+<div id="details">
+<p class="note" id="definition"></p>
+<section id="options"><h2>Как сравнить портфели</h2>
+<p>Каждая точка — портфель. Выше — больше выгода, левее — меньше риск. Выберите точку, чтобы узнать срок и состав.</p>
+<div class="duo"><figure><div id="chart"></div><div id="tip"></div></figure>
+<div class="paper"><h3>Как меняется решение</h3><div id="compare" class="scroll"></div><p id="why"></p></div></div>
+<details><summary id="count"></summary><div id="all" class="scroll"></div></details>
+<details><summary>Все исходные проекты</summary><div id="inputs" class="scroll"></div></details>
+</section>
+<section id="test"><h2>Что будет при другой цене электричества?</h2>
+<p>Меняется только стартовая цена за кВт·ч. В каждом случае заново оцениваем пять лет экономии и выбираем портфель. Крайние изменения взяты из ряда EIA с поправкой на инфляцию за 2015–2024 годы.</p>
+<div class="trio" id="scenarioGrid"></div>
+<h2>Если сохранить выбранный состав</h2>
+<p id="prob"></p><p class="note" id="stress"></p>
+<details><summary>Как получены вероятности</summary>Берём девять годовых изменений реального тарифа. Для каждого из пяти лет независимо выбираем одно изменение с равной вероятностью. У всех проектов один тариф. Перебираем все 59 049 путей. Реальная частота поломок неизвестна. <a href="stress-live.html">Отдельная модель отказов и сравнение методов</a> использует постоянный плановый тариф и другой критерий риска.</details>
+</section></div>
+
+<footer>Источники: <a href="https://data.openei.org/submissions/281">IAC</a> · <a href="https://www.eia.gov/electricity/annual/html/epa_02_04.html">EIA</a> · <a href="https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexannualandsemiannual_table.htm">BLS</a> · <a href="https://github.com/lisitsynapolya23-star/optimization-labs111/tree/lab2/project">Данные и алгоритм</a></footer>
+</main><script id="core">/*CORE*/</script><script>
+const data=/*DATA*/;
+/*UI*/
+</script></body></html>
